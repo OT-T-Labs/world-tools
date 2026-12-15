@@ -22,3 +22,6 @@
   the texture arrays, the table, the six atlas materials and the rows' own materials. The helper shader of the array
   builder is `Hidden/OTT Labs/Atlas Mip Blit`.
 - **Vertex AO**: a bake without writing compares meshes that are marked not readable as well.
+- **Light volumes**: `world/light_volumes_report`, `world/light_volumes_refill`, `world/light_volumes_voxel`,
+  `world/light_volumes_atlas`, the menu OTT Labs > World Tools > Light Volumes, and the light volume settings asset:
+  the voxels inside solids, hollows and plants take the light of the air beside them.

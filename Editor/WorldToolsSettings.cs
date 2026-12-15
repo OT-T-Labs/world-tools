@@ -18,6 +18,7 @@ namespace OTTLabs.Editor.World
         {
             ["rain"] = typeof(WorldRainSettings),
             ["vertex_ao"] = typeof(WorldVertexAOSettings),
+            ["light_volumes"] = typeof(WorldLightVolumesSettings),
             ["atlas"] = typeof(WorldAtlasSettings),
         };
 

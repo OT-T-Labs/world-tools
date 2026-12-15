@@ -59,6 +59,10 @@ A world's own shaders may include the package's files by their path, for example
 | `world/atlas_build` | Build the atlas: the arrays, the table, the atlas materials and the rows' own materials |
 | `world/atlas_mesh` | Make the atlas mesh of a mesh: the rows of its slots in the vertex colour |
 | `world/atlas_apply` | Put the rows' own materials and the atlas meshes on the open scene |
+| `world/light_volumes_report` | The light volume voxels that hold no light anyone should read: inside solids, in hollows, in plants |
+| `world/light_volumes_refill` | Refill those voxels from the air beside them |
+| `world/light_volumes_voxel` | One voxel: its light, what its axes hit, where it would refill from |
+| `world/light_volumes_atlas` | Pack the light volume atlas again |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -204,6 +208,30 @@ material's `_VertexAO`.
 
 `world/vertex_ao_apply {write: false}` bakes without changing anything and answers how the result differs from what
 is applied: `identical` when nothing near the targets changed since.
+
+## Light volumes
+
+A lightmapper bakes every voxel of a light volume like a light probe. The voxels inside furniture, walls and slabs
+come out black, or lit by a lamp hidden in a slot, and the trilinear lookup pulls them into the surfaces beside
+them: a dark blotch on the end of a counter, a wall that darkens what stands against it.
+**OTT Labs > World Tools > Light Volumes > Refill** (`world/light_volumes_refill`) gives every such voxel the light
+of the air on the sides it is near, and writes the result into the lightmapper's volume textures in place. It works
+on VRC Light Volumes baked with Bakery (readable half-float textures).
+
+- **Which voxels**: inside a solid (four of its six axis rays hit a back face first), in a hollow of one piece of
+  furniture (`cavity` is the length up to which a hollow counts), or inside a closed shell the settings name. The
+  solids are the active opaque mesh renderers, without light meshes and what is tagged EditorOnly.
+- **Where the light comes from**: along each axis the first valid voxel past the first surface, nearer surfaces
+  weighing more; what is left takes the mean of its refilled neighbours in `passes` more rounds.
+- **Rooms**: a voxel that only the outside reads never takes its light from inside a room, so a roof does not glow
+  with the room under it. The rooms are boxes of the settings, or of a JSON file the settings name.
+- **Plants**: a plant is a shadow caster and darkens the free-air voxels its own leaves read. Where they are darker
+  than the free air around the plant they take that air's light; a voxel that is as bright keeps its own.
+
+Run it after every bake of the volumes. Valid voxels never change, so a second run writes nothing.
+`world/light_volumes_refill {write: false}` answers how many voxels differ from what the textures hold;
+`world/light_volumes_report` counts the voxels by the solid they lie in; `world/light_volumes_voxel {x, y, z}`
+explains one voxel. The shaders in the editor follow a repacked atlas only after a domain reload.
 
 ## From a world's own editor scripts
 

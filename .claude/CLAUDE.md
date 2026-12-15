@@ -42,6 +42,8 @@ Using it is in `README.md`.
 | Vertex AO | `Editor/VertexAO/`: `WorldVertexAOSettings` (the asset), `WorldVertexAO` (scope, targets, casters, records, the entry points), `WorldVertexAOBake` (rays, refinement, the mesh of a job), `WorldVertexAOWrite` (what a bake writes, and a bake against what is applied), `WorldVertexAOModule` (the `world/vertex_ao_*` endpoints and the menu) |
 | Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset` |
 | Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
+| Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
+| Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light (the probe tool will use the same rule) |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
 | Checks | `Tools~/check_comments.py` |
@@ -114,6 +116,12 @@ Using it is in `README.md`.
   assets are named `Atlas ...` under `Assets/Cyrus/Textures/Atlas`. For that world the package needs that front end
   beside the manifest's: rows and slices from scene materials, the array builder that reads imported textures, the
   records and the revert.
+  Its light volume refill (`Assets/Cyrus/Editor/LightVolumeDilate.cs`) is the package's algorithm. For its settings
+  asset: passes 3, cavity 2; foliage shaders `OTT Labs/Foliage` and `OTT Labs/Plant Solid`; void shell
+  `Apartment Extension/Elevator Shaft`; skip root `__MLP Solid Proxies`; its rooms are what its
+  `ProbeSides.IsInside` answers (boxes to list in `indoors`). Two things its tool does after writing that the
+  package's does not: `PostBake.StampVolumes()` (its post-bake record) and `LightVolumesBuilder.RegenerateAtlas()`
+  (the package asks the setup component to pack the atlas).
 
 ## When you add or change an endpoint
 
