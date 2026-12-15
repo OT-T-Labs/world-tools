@@ -70,7 +70,7 @@ namespace OTTLabs.Editor.World
                     ["atlas"]       = Bool("Pack the atlas after writing (default true)"),
                 }))),
                 "{written, identical, solids, cavity, rooms, " + VolumeReturns + ", refill{fromTheirSides, fromNeighboursByPass[], left, segments, segmentsBlocked, " +
-                "readFromOutsideOnly, indoorSidesKeptOut}, hash, stored{voxelsThatDiffer, largestDifference}, written[]?}], skipped[], seconds, atlas?}");
+                "readFromOutsideOnly, indoorSidesKeptOut}, hash, stored{voxelsThatDiffer, largestDifference, largest[{voxel[3], centre[3], kind, difference, lightStored, lightRefilled}]}, written[]?}], skipped[], seconds, atlas?}");
 
             yield return Returns(T("world_light_volumes_voxel", "world/light_volumes_voxel",
                 "The voxel nearest to a world point, in every volume that holds the point: its stored light here and one " +

@@ -595,19 +595,39 @@ namespace OTTLabs.Editor.World
                             if (!outdoor[i]) for (int t = 0; t < 3; t++) c[t][i] = stored[t][i];
                     int differ = 0;
                     float largest = 0f;
+                    var differing = new List<(float d, int i)>();
                     for (int i = 0; i < v.Count; i++)
                     {
-                        bool any = false;
+                        float most = 0f;
                         for (int t = 0; t < 3; t++)
                         {
                             Color a = c[t][i], b = stored[t][i];
                             float d = Mathf.Max(Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g)), Mathf.Max(Mathf.Abs(a.b - b.b), Mathf.Abs(a.a - b.a)));
-                            if (d > 0f) { any = true; largest = Mathf.Max(largest, d); }
+                            most = Mathf.Max(most, d);
                         }
-                        if (any) differ++;
+                        if (most <= 0f) continue;
+                        differ++;
+                        largest = Mathf.Max(largest, most);
+                        differing.Add((most, i));
+                    }
+                    // where to look: the voxels that change most, with the light they hold and would hold
+                    var where = new JArray();
+                    foreach (var (d, i) in differing.OrderByDescending(x => x.d).ThenBy(x => x.i).Take(6))
+                    {
+                        Vector3Int cell = v.Cell(i);
+                        Vector3 at = v.Pos(i);
+                        where.Add(new JObject
+                        {
+                            ["voxel"] = new JArray(cell.x, cell.y, cell.z),
+                            ["centre"] = new JArray(Math.Round(at.x, 2), Math.Round(at.y, 2), Math.Round(at.z, 2)),
+                            ["kind"] = KindNames[kind[i]],
+                            ["difference"] = Math.Round(d, 4),
+                            ["lightStored"] = Math.Round(Lum(stored[0][i]), 4),
+                            ["lightRefilled"] = Math.Round(Lum(c[0][i]), 4),
+                        });
                     }
                     report["hash"] = Hash(c);
-                    report["stored"] = new JObject { ["voxelsThatDiffer"] = differ, ["largestDifference"] = largest };
+                    report["stored"] = new JObject { ["voxelsThatDiffer"] = differ, ["largestDifference"] = largest, ["largest"] = where };
                     if (differ > 0) identical = false;
                     if (!write || differ == 0) continue;
                     for (int t = 0; t < 3; t++)

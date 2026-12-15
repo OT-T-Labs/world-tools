@@ -229,7 +229,9 @@ on VRC Light Volumes baked with Bakery (readable half-float textures).
   than the free air around the plant they take that air's light; a voxel that is as bright keeps its own.
 
 Run it after every bake of the volumes. Valid voxels never change, so a second run writes nothing.
-`world/light_volumes_refill {write: false}` answers how many voxels differ from what the textures hold;
+`world/light_volumes_refill {write: false}` answers how many voxels differ from what the textures hold, and where
+the largest differences are. The answer is that of the scene as it stands: what counts as one solid decides the
+hollows, so compare in the state the refill was written in (a mesh combiner reverted, if the bake reverts it);
 `world/light_volumes_report` counts the voxels by the solid they lie in; `world/light_volumes_voxel {x, y, z}`
 explains one voxel. The shaders in the editor follow a repacked atlas only after a domain reload.
 
