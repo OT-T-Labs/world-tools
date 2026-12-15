@@ -85,10 +85,13 @@ namespace OTTLabs.Editor.World
         [Tooltip("Renderers whose name ends with one of these take none (a mirror's glass: the occlusion would shade its reflection)")]
         public string[] skipNameEndings = new string[0];
 
+        [Tooltip("Hierarchy paths of what moves, appears or goes while the world runs: it and everything under it takes no AO and casts none. The tool reads no script to find this out: what gets AO is decided here, before an upload.")]
+        public string[] movedPaths = new string[0];
+
         [Tooltip("Hierarchy paths of renderers that a behaviour names or that carry a property block, and that stand still all the same: they take AO and cast it")]
         public string[] stillPaths = new string[0];
 
-        [Tooltip("UdonSharp behaviours, by class name, whose renderer and transform fields do not mean that something moves")]
+        [Tooltip("UdonSharp behaviours, by class name, whose fields the report leaves out: what they name never moves")]
         public string[] ignoreBehaviours = new string[0];
 
         [Header("What casts it")]

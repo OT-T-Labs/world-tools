@@ -100,7 +100,9 @@ Using it is in `README.md`.
   occluding `OTT Labs/Window Blind`, `OTT Labs/Vault Shade`, `FX/MirrorReflection`, `OTT Labs/Mirror Clear`,
   `OTT Labs/Rain Glass`; also occluding its depth diet's queue (`DepthDiet.Queue`); skip path
   `OtterApartment/Skyroof Frame/`, skip name ending `Mirror Glass`; still paths `Vaporizers/Volcano/Volcano Base` and
-  `Vaporizers/Volcano/Herb Chamber`; ignored behaviour `ApartmentAmbience`; no `maxShared`. Its scope is "inside a
+  `Vaporizers/Volcano/Herb Chamber`; ignored behaviour `ApartmentAmbience`; no `maxShared`. Its tool takes what the
+  PUBLIC renderer and transform fields of its behaviours name as moved; the package takes only the settings'
+  `movedPaths`, so those objects are listed there (the report's `namedByBehaviours` names the candidates). Its scope is "inside a
   room or inside the building's outside box": the rooms of its `ProbeSides.IsInside` and the box (-15.5, -1.5, -5.5)
   to (15.5, 27, 21) become `areas`. Three things its tool does that the package's does not yet: every placement gets
   a whole copy (no shared mesh and stream: its records have no `stream`, which the package reads as a copy), one

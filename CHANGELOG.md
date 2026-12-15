@@ -21,7 +21,9 @@
   World Tools > Atlas, and the atlas settings asset. The build reads a manifest of classes, pieces and rows and makes
   the texture arrays, the table, the six atlas materials and the rows' own materials. The helper shader of the array
   builder is `Hidden/OTT Labs/Atlas Mip Blit`.
-- **Vertex AO**: a bake without writing compares meshes that are marked not readable as well.
+- **Vertex AO**: a bake without writing compares meshes that are marked not readable as well. What moves while the
+  world runs is the settings' `movedPaths`, no longer read off the public fields of UdonSharp behaviours; the report
+  names what the behaviours' serialized fields point at that takes AO without a decision.
 - **Light volumes**: `world/light_volumes_report`, `world/light_volumes_refill`, `world/light_volumes_voxel`,
   `world/light_volumes_atlas`, the menu OTT Labs > World Tools > Light Volumes, and the light volume settings asset:
   the voxels inside solids, hollows and plants take the light of the air beside them.

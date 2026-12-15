@@ -48,9 +48,14 @@ namespace OTTLabs.Editor.World
             yield return Returns(T("world_vertex_ao_report", "world/vertex_ao_report",
                 "What the vertex AO would take and what is applied: the renderers that are targets by the settings, why " +
                 "others are not, the records of the applied bake and its numbers, whether every recorded renderer shows what its " +
-                "record names, the largest targets.",
+                "record names, the largest targets. What moves while the world runs takes no AO; that is decided in the " +
+                "settings' movedPaths, not read off scripts. namedByBehaviours is the list to decide from: scene objects " +
+                "that a serialized field of an UdonSharp behaviour names and that take AO, without a decision (movedPaths " +
+                "for what moves, appears or goes; stillPaths for what stands). Decide them before an upload.",
                 Schema(null, Props())),
-                "{targets, sourceVertices, applied, records, copies, streams, recordsInPlace, notInPlace[], appliedWith{radius, ...}?, skipped{<why>: count}, largest[{path, vertices, ao}]}");
+                "{moved{renderers, hash, pathsWithoutARenderer[], alsoListedAsStill[]}, namedByBehaviours{fields, decidedMoved, decidedStill, undecided, " +
+                "undecidedList[{behaviour, field, names, renderers, takeAO}]}, targetsHash, targets, sourceVertices, applied, records, copies, streams, " +
+                "recordsInPlace, notInPlace[], appliedWith{radius, ...}?, skipped{<why>: count}, largest[{path, vertices, ao}]}");
 
             yield return Returns(T("world_vertex_ao_apply", "world/vertex_ao_apply",
                 "Bake the vertex ambient occlusion of every renderer without a lightmap that the settings take: rays from " +

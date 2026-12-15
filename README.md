@@ -186,8 +186,14 @@ the alpha of the vertex colour. The Standard LV family and `Wet Metal` multiply 
 material's `_VertexAO`.
 
 - **Targets**: active mesh renderers without a lightmap, on the settings' shaders, that nothing moves (a rigid body,
-  an animator, a pickup, object sync, a property block, a renderer or transform field of an UdonSharp behaviour) and
-  whose mesh is not moved by its vertex shader. `world/vertex_ao_report` lists how many, and why the others are not.
+  an animator, a pickup, object sync, a property block), that the settings do not list as moved, and whose mesh is
+  not moved by its vertex shader. `world/vertex_ao_report` lists how many, and why the others are not.
+- **What moves**: a leaf a script swings, a thing it shows and hides. The shade baked on it would travel with it and
+  the shade it casts would stay where it stood, so it takes no AO and casts none. The tool reads no script to find
+  such things: they are listed in the settings' `movedPaths`, each with everything under it, and that list is the
+  decision of what gets AO. To decide from, the report names the scene objects that a serialized field of an
+  UdonSharp behaviour points at and that take AO without a decision: `movedPaths` for what moves, `stillPaths` for
+  what stands. Decide them before an upload.
 - **Casters**: the opaque submeshes of everything near a target, lightmapped architecture included. A level of detail
   is shaded by its own level only.
 - **Refinement**: props are low in polygons, so the bake adds vertices where the shade bends: an edge is split where
@@ -199,7 +205,7 @@ material's `_VertexAO`.
   source mesh.
 
 1. Make the vertex AO settings: the mesh folder, the records file, the numbers of the shade, which renderers take it
-   (`maxShared`, `alwaysModels`, `areas`) and budgets.
+   (`maxShared`, `alwaysModels`, `areas`), what moves (`movedPaths`) and budgets.
 2. **OTT Labs > World Tools > Vertex AO > Bake And Apply** (`world/vertex_ao_apply`) after a lighting bake, and again
    whenever what stands near the targets changed. It runs for minutes in a large scene. A mesh combiner must be
    reverted first: it draws its outputs in place of the sources.

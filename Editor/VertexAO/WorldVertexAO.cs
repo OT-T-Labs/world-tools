@@ -48,7 +48,7 @@ namespace OTTLabs.Editor.World
             public string folder;
             public HashSet<string> shaders, colourBlind, notOccluding, always, ignoreBehaviours;
             public HashSet<int> alsoOccluding;
-            public string[] still;
+            public string[] still, moved;
             // A recorded renderer's source mesh. Filled for a bake that leaves the applied AO where it is: such a
             // renderer is then read as if the AO had been taken off first.
             public readonly Dictionary<MeshRenderer, Mesh> recorded = new Dictionary<MeshRenderer, Mesh>();
@@ -67,6 +67,7 @@ namespace OTTLabs.Editor.World
                 ignoreBehaviours = new HashSet<string>(settings.ignoreBehaviours ?? new string[0]);
                 alsoOccluding = new HashSet<int>(settings.alsoOccludingQueues ?? new int[0]);
                 still = settings.stillPaths ?? new string[0];
+                moved = settings.movedPaths ?? new string[0];
             }
         }
 
@@ -97,6 +98,16 @@ namespace OTTLabs.Editor.World
         private static bool Lightmapped(Renderer r) { return r.lightmapIndex >= 0 && r.lightmapIndex < 65534; }
 
         private static bool Still(Run run, Renderer r) => Array.IndexOf(run.still, PathOf(r.transform)) >= 0;
+
+        private static bool Under(string[] paths, string path)
+        {
+            foreach (string p in paths)
+                if (path.Length >= p.Length && path.StartsWith(p, StringComparison.Ordinal) && (path.Length == p.Length || path[p.Length] == '/')) return true;
+            return false;
+        }
+
+        // What moves while the world runs is what the settings list, and what stands under it. No script is read for it.
+        private static bool Moved(Run run, Renderer r) => run.moved.Length > 0 && Under(run.moved, PathOf(r.transform));
 
         private static bool IsAOMesh(Run run, Mesh m)
         {
@@ -212,26 +223,43 @@ namespace OTTLabs.Editor.World
         private static int LevelLayer(Run run, int layer, Renderer r) { return layer - (LevelOf(run, r) + 1); }
         private static int LevelMask(int layer, int level) { return (1 << layer) | (1 << (layer - (Mathf.Max(level, 0) + 1))); }
 
-        // Renderers that an UdonSharp behaviour moves: those its public renderer fields name (it drives them through
-        // property blocks) and everything under its public transform fields (they name moving parts).
-        private static HashSet<Renderer> MovedByBehaviours(Run run)
+        /// <summary>A scene object that a field of an UdonSharp behaviour names, with the renderers it stands for.</summary>
+        private sealed class Named
         {
-            var set = new HashSet<Renderer>();
+            public string behaviour, field, path;
+            public List<Renderer> renderers;
+        }
+
+        // What the serialized fields of the scene's UdonSharp behaviours name: a renderer stands for itself, a transform
+        // or an object for every renderer under it. A script may move, show or hide what it names, or only read it:
+        // the fields do not say which. This is for the report, so that somebody decides; the bake does not use it.
+        private static List<Named> NamedByBehaviours(Run run)
+        {
+            var list = new List<Named>();
             Type behaviour = OTTLabsMCPEditorUtil.FindTypeInAll("UdonSharp.UdonSharpBehaviour");
-            if (behaviour == null) return set;
-            foreach (Object o in Object.FindObjectsByType(behaviour, FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (behaviour == null) return list;
+            foreach (Object o in Object.FindObjectsByType(behaviour, FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
             {
                 if (o == null || run.ignoreBehaviours.Contains(o.GetType().Name)) continue;
-                foreach (FieldInfo f in o.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    object v = f.GetValue(o);
-                    if (v is Renderer r) { if (r != null) set.Add(r); }
-                    else if (v is Renderer[] ra) { foreach (Renderer x in ra) if (x != null) set.Add(x); }
-                    else if (v is Transform t) { if (t != null) foreach (Renderer x in t.GetComponentsInChildren<Renderer>(true)) set.Add(x); }
-                    else if (v is Transform[] ta) { foreach (Transform x in ta) if (x != null) foreach (Renderer y in x.GetComponentsInChildren<Renderer>(true)) set.Add(y); }
-                }
+                string owner = PathOf(((Component)o).transform) + " (" + o.GetType().Name + ")";
+                for (Type type = o.GetType(); type != null && type != behaviour; type = type.BaseType)
+                    foreach (FieldInfo f in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+                    {
+                        if (f.IsNotSerialized || (!f.IsPublic && f.GetCustomAttribute<SerializeField>() == null)) continue;
+                        object v = f.GetValue(o);
+                        var things = new List<Object>();
+                        if (v is Renderer || v is Transform || v is GameObject) things.Add((Object)v);
+                        else if (v is Renderer[] || v is Transform[] || v is GameObject[]) things.AddRange((Object[])v);
+                        foreach (Object thing in things)
+                        {
+                            if (thing == null) continue;
+                            Transform at = thing is GameObject go ? go.transform : ((Component)thing).transform;
+                            var renderers = thing is Renderer one ? new List<Renderer> { one } : at.GetComponentsInChildren<Renderer>(true).ToList();
+                            if (renderers.Count > 0) list.Add(new Named { behaviour = owner, field = f.Name, path = PathOf(at), renderers = renderers });
+                        }
+                    }
             }
-            return set;
+            return list;
         }
 
         private static bool OursAll(Run run, Material[] materials) =>
@@ -241,7 +269,6 @@ namespace OTTLabs.Editor.World
         private static List<MeshRenderer> Targets(Run run, string filter, Dictionary<string, int> skipped)
         {
             var list = new List<MeshRenderer>();
-            HashSet<Renderer> moved = MovedByBehaviours(run);
             run.vertexBox.Clear();
             void Skip(string why) { skipped[why] = skipped.TryGetValue(why, out int n) ? n + 1 : 1; }
             string[] skipPaths = run.s.skipPaths ?? new string[0], skipEndings = run.s.skipNameEndings ?? new string[0];
@@ -260,7 +287,7 @@ namespace OTTLabs.Editor.World
                 if (Lightmapped(r)) { if (ours) Skip("lightmapped"); continue; }
                 if (!ours) { Skip("no lightmap, other shaders (" + string.Join(", ", materials.Select(m => m.shader.name).Distinct()) + ")"); continue; }
                 if (r.HasPropertyBlock() && !Still(run, r)) { Skip("property block (moves its vertices)"); continue; }
-                if (moved.Contains(r) && !Still(run, r)) { Skip("moved by a behaviour"); continue; }
+                if (Moved(run, r)) { Skip("moves while the world runs (the settings' movedPaths)"); continue; }
                 if (VertexAnimated(run, r, mesh)) { Skip("moved by its vertex shader (bounds wider than its vertices)"); continue; }
                 bool plain = mesh.blendShapeCount == 0 && mesh.bindposes.Length == 0;
                 for (int sm = 0; sm < mesh.subMeshCount && plain; sm++) plain = mesh.GetTopology(sm) == MeshTopology.Triangles;
@@ -308,11 +335,10 @@ namespace OTTLabs.Editor.World
             var made = new List<GameObject>();
             count = 0;
             triangles = 0;
-            HashSet<Renderer> moved = MovedByBehaviours(run);
             run.vertexBox.Clear();
             foreach (MeshRenderer r in AllRenderers())
             {
-                if (moved.Contains(r) && !Still(run, r)) continue;
+                if (Moved(run, r)) continue;
                 if (!r.enabled || !r.gameObject.activeInHierarchy || UnderEditorOnly(r.transform)) continue;
                 if (!r.bounds.Intersects(region)) continue;
                 Mesh mesh = MeshOf(run, r, r.GetComponent<MeshFilter>());
@@ -394,6 +420,13 @@ namespace OTTLabs.Editor.World
 
         // ------------------------------------------------------------------ report
 
+        // one number for a set of objects: the same set gives the same
+        private static string HashOf(IEnumerable<string> ids)
+        {
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                return BitConverter.ToString(md5.ComputeHash(Encoding.UTF8.GetBytes(string.Join("\n", ids.OrderBy(x => x, StringComparer.Ordinal))))).Replace("-", "").ToLowerInvariant();
+        }
+
         public static string Report(WorldVertexAOSettings s)
         {
             var run = new Run(s);
@@ -425,8 +458,39 @@ namespace OTTLabs.Editor.World
                 if (placed) inPlace++;
                 else if (notInPlace.Count < 20) notInPlace.Add(rec.path);
             }
+            // What the settings list as moved, and what the scripts' fields name: the second is there to be decided
+            // (moved, or still), it changes nothing by itself.
+            List<MeshRenderer> movedList = AllRenderers().Where(r => Moved(run, r)).ToList();
+            var known = new HashSet<string>(AllRenderers().Select(r => PathOf(r.transform)));
+            var takes = new HashSet<Renderer>(targets);
+            int fields = 0, decidedMoved = 0, decidedStill = 0, undecidedCount = 0;
+            var undecided = new JArray();
+            foreach (Named n in NamedByBehaviours(run))
+            {
+                fields++;
+                int taking = n.renderers.Count(takes.Contains);
+                if (Under(run.moved, n.path)) { decidedMoved++; continue; }
+                if (n.renderers.All(r => Still(run, r))) { decidedStill++; continue; }
+                if (taking == 0) continue;
+                undecidedCount++;
+                if (undecided.Count < 60)
+                    undecided.Add(new JObject { ["behaviour"] = n.behaviour, ["field"] = n.field, ["names"] = n.path, ["renderers"] = n.renderers.Count, ["takeAO"] = taking });
+            }
             return MCPJson.Ok(new JObject
             {
+                ["moved"] = new JObject
+                {
+                    ["renderers"] = movedList.Count,
+                    ["hash"] = HashOf(movedList.Select(r => Gid(r))),
+                    ["pathsWithoutARenderer"] = new JArray(run.moved.Where(p => !known.Any(k => Under(new[] { p }, k)))),
+                    ["alsoListedAsStill"] = new JArray(run.moved.Where(p => run.still.Any(q => Under(new[] { p }, q)))),
+                },
+                ["namedByBehaviours"] = new JObject
+                {
+                    ["fields"] = fields, ["decidedMoved"] = decidedMoved, ["decidedStill"] = decidedStill,
+                    ["undecided"] = undecidedCount, ["undecidedList"] = undecided,
+                },
+                ["targetsHash"] = HashOf(targets.Select(r => Gid(r))),
                 ["targets"]  = targets.Count,
                 ["sourceVertices"] = vertices,
                 ["applied"]  = Applied(s),
