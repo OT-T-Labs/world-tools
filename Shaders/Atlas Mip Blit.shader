@@ -22,7 +22,7 @@
 
 // Editor helper of MaterialAtlas.cs (2026-10-02): one mip level of a texture as it is stored (normal maps not unpacked),
 // so the array slices get the importer's own mips. Not shipped.
-Shader "Hidden/Cyrus/Atlas Mip Blit"
+Shader "Hidden/OTT Labs/Atlas Mip Blit"
 {
     Properties
     {

@@ -18,6 +18,7 @@ namespace OTTLabs.Editor.World
         {
             ["rain"] = typeof(WorldRainSettings),
             ["vertex_ao"] = typeof(WorldVertexAOSettings),
+            ["atlas"] = typeof(WorldAtlasSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>

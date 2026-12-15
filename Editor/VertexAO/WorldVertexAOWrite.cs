@@ -141,52 +141,13 @@ namespace OTTLabs.Editor.World
 
         private sealed class Tally
         {
-            public int same, differ, missing, unreadable;
-            public JObject Json() => new JObject { ["same"] = same, ["differ"] = differ, ["missing"] = missing, ["unreadable"] = unreadable };
+            public int same, differ, missing;
+            public JObject Json() => new JObject { ["same"] = same, ["differ"] = differ, ["missing"] = missing };
         }
 
-        private static bool SameColours(List<Color32> a, Color32[] b)
-        {
-            if (a.Count != b.Length) return false;
-            for (int i = 0; i < b.Length; i++)
-                if (a[i].r != b[i].r || a[i].g != b[i].g || a[i].b != b[i].b || a[i].a != b[i].a) return false;
-            return true;
-        }
+        private static bool SameColours(List<Color32> a, Color32[] b) => WorldToolsCompare.Colours(a, b);
 
-        // null when two meshes hold the same data, else what differs first (an asset's name is its file's: not compared)
-        private static string MeshDifference(Mesh a, Mesh b)
-        {
-            if (a.vertexCount != b.vertexCount) return "vertex count " + a.vertexCount + " / " + b.vertexCount;
-            if (a.subMeshCount != b.subMeshCount) return "submeshes";
-            if (a.indexFormat != b.indexFormat) return "index format";
-            for (int s = 0; s < a.subMeshCount; s++)
-                if (!a.GetTriangles(s).SequenceEqual(b.GetTriangles(s))) return "triangles of submesh " + s;
-            var va = new List<Vector3>();
-            var vb = new List<Vector3>();
-            a.GetVertices(va); b.GetVertices(vb);
-            if (!va.SequenceEqual(vb)) return "positions";
-            a.GetNormals(va); b.GetNormals(vb);
-            if (!va.SequenceEqual(vb)) return "normals";
-            var ta = new List<Vector4>();
-            var tb = new List<Vector4>();
-            a.GetTangents(ta); b.GetTangents(tb);
-            if (!ta.SequenceEqual(tb)) return "tangents";
-            var ca = new List<Color32>();
-            var cb = new List<Color32>();
-            a.GetColors(ca); b.GetColors(cb);
-            if (!SameColours(ca, cb.ToArray())) return "colours";
-            for (int c = 0; c < 8; c++)
-            {
-                var attribute = (VertexAttribute)((int)VertexAttribute.TexCoord0 + c);
-                if (a.HasVertexAttribute(attribute) != b.HasVertexAttribute(attribute)) return "uv" + c + " present";
-                if (!a.HasVertexAttribute(attribute)) continue;
-                if (a.GetVertexAttributeDimension(attribute) != b.GetVertexAttributeDimension(attribute)) return "uv" + c + " dimension";
-                a.GetUVs(c, ta); b.GetUVs(c, tb);
-                if (!ta.SequenceEqual(tb)) return "uv" + c;
-            }
-            if (!a.bounds.center.Equals(b.bounds.center) || !a.bounds.extents.Equals(b.bounds.extents)) return "bounds";
-            return null;
-        }
+        private static string MeshDifference(Mesh a, Mesh b) => WorldToolsCompare.Meshes(a, b);
 
         private static void CompareMesh(Mesh built, string path, Tally tally, JArray examples)
         {
@@ -194,7 +155,7 @@ namespace OTTLabs.Editor.World
             try
             {
                 if (existing == null) { tally.missing++; Example(examples, path, "no such asset"); return; }
-                if (!existing.isReadable) { tally.unreadable++; return; }
+                // an asset marked not readable for the build is read by the editor all the same
                 string difference = MeshDifference(built, existing);
                 if (difference == null) tally.same++;
                 else { tally.differ++; Example(examples, path, difference); }
@@ -256,7 +217,6 @@ namespace OTTLabs.Editor.World
                     Color32[] colours = AOColours(j, out _, out _);
                     var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                     if (existing == null) { streams.missing++; Example(examples, path, "no such asset"); }
-                    else if (!existing.isReadable) streams.unreadable++;
                     else
                     {
                         var stored = new List<Color32>();
@@ -280,8 +240,7 @@ namespace OTTLabs.Editor.World
             finally { p.filter = filter; }
 
             bool identical = copies.differ + copies.missing + shared.differ + shared.missing + streams.differ + streams.missing +
-                             records.differ + records.missing + extra == 0 && sameNumbers &&
-                             copies.unreadable + shared.unreadable + streams.unreadable == 0;
+                             records.differ + records.missing + extra == 0 && sameNumbers;
             return new JObject
             {
                 ["identical"] = identical,

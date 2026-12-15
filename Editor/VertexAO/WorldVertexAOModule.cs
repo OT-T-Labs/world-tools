@@ -69,7 +69,7 @@ namespace OTTLabs.Editor.World
                 }))),
                 "{written, targets, casters{renderers, triangles}, vertices{before, after}, triangles{before, after}, seconds, skipped{<why>: count}, log, " +
                 "wrote{copies, streams, streamMegabytes, sharedMeshes, placementsOnTheirSource}?, meanAO?, darkest?, records?, " +
-                "applied{identical, copies, sharedMeshes, streams, records (each {same, differ, missing, unreadable}), recordsWithoutATarget, sameNumbers, examples[{path, what}]}?}");
+                "applied{identical, copies, sharedMeshes, streams, records (each {same, differ, missing}), recordsWithoutATarget, sameNumbers, examples[{path, what}]}?}");
 
             yield return Returns(T("world_vertex_ao_revert", "world/vertex_ao_revert",
                 "Take the applied vertex AO off: the source meshes back on the recorded renderers, their colour streams off, " +

@@ -41,6 +41,8 @@ Using it is in `README.md`.
 | Rain | `Editor/Rain/`: `WorldRainSettings` (the asset), `WorldRain` (blockers, stop maps, tile mesh, probe), `WorldRainModule` (the `world/rain_*` endpoints and the menu) |
 | Vertex AO | `Editor/VertexAO/`: `WorldVertexAOSettings` (the asset), `WorldVertexAO` (scope, targets, casters, records, the entry points), `WorldVertexAOBake` (rays, refinement, the mesh of a job), `WorldVertexAOWrite` (what a bake writes, and a bake against what is applied), `WorldVertexAOModule` (the `world/vertex_ao_*` endpoints and the menu) |
 | Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset` |
+| Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
+| Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
 | Checks | `Tools~/check_comments.py` |
 
@@ -60,6 +62,14 @@ Using it is in `README.md`.
 - A step that changes nothing marks nothing dirty.
 - A module is created on any thread: its class has no static constructor that touches Unity. What must run at load
   is a class of its own with `[InitializeOnLoad]`.
+- Never copy the properties of a material that may have just been loaded (`CopyPropertiesFromMaterial` from a
+  template of the settings): until it is first read it holds only what its file names, the copy is as incomplete,
+  and a texture slot the file does not name cannot be set on the copy afterwards (Unity logs "doesn't have a texture
+  property"). Copy from `new Material(template)`.
+- A mesh asset a world marks not readable for its build is read by the editor all the same: compare it, do not skip it.
+- A tool with many outputs is checked by a whole build into a trial folder: a second settings asset whose folders
+  are the trial's, then the trial's files against the world's byte for byte (asset ids mapped). The world's own
+  callers name their settings asset, so a second one does not stop them.
 - A test that opens a scratch scene ends by putting the world's lightmaps back (Bakery's `ftLightmaps.RefreshFull`):
   an additive scene that comes and goes empties them in the editor. A scratch scene is saved into a scratch folder
   before anything in it is identified: objects of an untitled scene have no ids.
@@ -94,6 +104,16 @@ Using it is in `README.md`.
   a whole copy (no shared mesh and stream: its records have no `stream`, which the package reads as a copy), one
   bake for all levels of detail together (the package traces a level against its own level), and `Preview`, which
   draws a trial bake for one render.
+  Its atlas (`Assets/Cyrus/Editor/MaterialAtlas.cs`) has the package's back end (arrays by size class, the table of
+  16 texels a row with the wet layer in texels 8 to 15, the row in the vertex colour) but another front end: it reads
+  no manifest, it converts the scene. It picks the renderers with two or more Standard LV or Bakery/Standard slots,
+  makes the rows from their materials, takes each slice from the imported texture mip by mip on the GPU
+  (`Hidden/OTT Labs/Atlas Mip Blit`), keeps a fifth channel (occlusion arrays of their own), writes a mesh copy a
+  renderer, records everything by id (`Docs/Rendering/material_atlas.json`) and has `Revert`, `Swap`, `AB` and
+  `Twin`. It has two materials, `Standard LV Atlas` and `Standard LV Atlas Wet`, no cut-outs, no half sizes, and its
+  assets are named `Atlas ...` under `Assets/Cyrus/Textures/Atlas`. For that world the package needs that front end
+  beside the manifest's: rows and slices from scene materials, the array builder that reads imported textures, the
+  records and the revert.
 
 ## When you add or change an endpoint
 

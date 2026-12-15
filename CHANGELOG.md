@@ -17,3 +17,8 @@
   Debug`.
 - **Weather preview**: `world/weather_preview`, `world/weather_state`, the menu OTT Labs > World Tools > Weather
   Preview; the lightning flash goes back to none when the editor returns to edit mode.
+- **Atlas**: `world/atlas_report`, `world/atlas_build`, `world/atlas_mesh`, `world/atlas_apply`, the menu OTT Labs >
+  World Tools > Atlas, and the atlas settings asset. The build reads a manifest of classes, pieces and rows and makes
+  the texture arrays, the table, the six atlas materials and the rows' own materials. The helper shader of the array
+  builder is `Hidden/OTT Labs/Atlas Mip Blit`.
+- **Vertex AO**: a bake without writing compares meshes that are marked not readable as well.

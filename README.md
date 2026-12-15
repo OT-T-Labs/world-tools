@@ -55,6 +55,10 @@ A world's own shaders may include the package's files by their path, for example
 | `world/vertex_ao_stats` | The AO stored on a renderer or in a box of the world |
 | `world/weather_preview` | Set the weather the shaders show in the editor, or clear it |
 | `world/weather_state` | The weather globals and what the shaders make of them now |
+| `world/atlas_report` | What the atlas manifest holds and what of it is built |
+| `world/atlas_build` | Build the atlas: the arrays, the table, the atlas materials and the rows' own materials |
+| `world/atlas_mesh` | Make the atlas mesh of a mesh: the rows of its slots in the vertex colour |
+| `world/atlas_apply` | Put the rows' own materials and the atlas meshes on the open scene |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -73,6 +77,74 @@ One asset a tool, anywhere under `Assets`. Create it with **Assets > Create > OT
 
 An asset reference is written as the asset's path. An endpoint of a tool finds the only settings asset of its kind;
 with several, `settings` names the one to use.
+
+## Atlas
+
+`OTT Labs/Standard LV Atlas` draws many materials with one, so a renderer needs one material slot and what stands
+together draws in few batches.
+
+- **Pieces**: every surface texture is a piece, a whole tiling picture: `<id>_Albedo.png` (sRGB), `<id>_MS.png`
+  (metallic in red, smoothness in alpha; occlusion in green and a cut-out's alpha in blue for the rows that say so),
+  `<id>_Normal.png` (OpenGL) and `<id>_Emission.png`, square, at the size of the piece's class: A 512, B 1024, C 2048.
+- **Arrays**: one texture array a class and channel, a piece a slice with mips of its own, so nothing bleeds and a
+  piece tiles as it did. Albedo and emission are DXT1, metal-gloss and normal DXT5. The settings can halve the
+  metal-gloss slices and the normals of the large classes.
+- **Table**: what differs between materials is a row of 16 float texels: tint, emission, tiling, metallic and
+  smoothness, the slices, and the wet layer of `OTT Labs/Wet Metal`.
+- **Meshes**: a mesh names the row of each vertex in the vertex colour's red. Green 255 says the vertex stands still,
+  blue how much the model itself keeps the rain off it, alpha is the model's own shade.
+- **Materials**: six atlas materials on the same table and arrays: wet and dry, each opaque, cut-out, and cut-out seen
+  from both sides. A row whose surface is drawn by a shader of one material (`OTT Labs/Wet Facade`, `Standard LV`)
+  gets a material of its own that reads the row's slices from the same arrays, so a piece ships once.
+
+The **manifest** is a JSON file a world's own generator writes:
+
+```json
+{ "classes": [{ "name": "B", "size": 1024, "pieces": ["Brick"], "metallic": ["Brick"], "normal": ["Brick"], "emission": [] }],
+  "pieces":  [{ "id": "Brick", "cls": "B", "slice": 0, "metalSlice": 0, "normalSlice": 0, "emissionSlice": -1,
+                "tileX": 2.0, "tileY": 2.0 }],
+  "rows":    [{ "id": "wall_brick", "row": 1, "piece": "Brick", "shader": "wet_surface", "wet": "",
+                "tint": [0.5, 0.5, 0.5], "metallic": 0, "smoothness": 1,
+                "greybox": ["GB_Brick"], "props": ["M_Brick"], "mask": "",
+                "floats": [{ "name": "_MossAmount", "value": 0.4 }],
+                "occlusion": false, "cutout": false, "two_sided": false, "emission": [], "pull": 0,
+                "rect": [0, 0, 1, 1] }] }
+```
+
+| Field of a row | Meaning |
+|---|---|
+| `row` | Its index in the table, 1 to 255. A mesh carries it, so a row keeps its index for good: new rows go at the end |
+| `piece` | The piece it draws; empty for a plain colour. `tileX` and `tileY` of the piece are the metres one tile covers |
+| `tint` | Linear colour the albedo is multiplied by |
+| `shader` | Its kind. A kind the settings give a template gets a material of its own |
+| `wet` | The wet layer it takes, by a name of the settings; `floats` replace single values of it |
+| `greybox` | Names of the materials the row's own material replaces on the scene (`world/atlas_apply`) |
+| `props` | Names of the model slots that become this row on an atlas mesh |
+| `mask` | A wet mask of its own, an asset path |
+| `floats` | Values set on the row's own material, or over the wet layer's in the table |
+| `occlusion` | The metal-gloss slice's green is occlusion |
+| `cutout`, `two_sided` | Drawn by the cut-out atlas materials; the alpha is the metal-gloss slice's blue |
+| `emission` | Three numbers, as a material stores an HDR colour; times the piece's emission slice where it has one |
+| `pull` | The decal pull of a picture that lies on a surface, metres towards the camera |
+| `rect` | The part of the slice the row draws: x, y, width, height in uv |
+
+1. Make the atlas settings: the manifest, the folder of the pieces, the folders the arrays, materials and meshes are
+   written to, the wet layers the rows name, the values of the atlas materials, and a template material for every
+   kind of row that gets a material of its own.
+2. **OTT Labs > World Tools > Atlas > Build** (`world/atlas_build`) after the manifest or a piece changed. An array is
+   built anew only when its pieces changed; a material or a table that would come out the same is not touched.
+   A value of the atlas materials that the settings do not name keeps what the material has.
+3. `world/atlas_mesh` for every mesh whose slots are rows: `source`, the `path` to write, and the `rows` of its slots.
+   Its form `split` gives a vertex that two rows share to each of them (a row is a colour: across a triangle between
+   two rows it would run through every row between); slots with row -1 keep their material. The form `plain` keeps
+   the vertices as they are, for meshes whose rows share none.
+4. **Put On The Scene** (`world/atlas_apply`) for the roots the settings name: the rows' own materials by the names in
+   `greybox`, and atlas meshes for the meshes under the mesh roots.
+
+`world/atlas_build {write: false}` answers how each part would differ from what is there: `identical` when a build
+would change nothing. `world/atlas_report` lists the classes, what each array holds and costs, and the pieces no row
+uses. An array is deleted and made anew, so its asset id changes: the build binds the arrays to its own materials
+again, and nothing else should name them.
 
 ## Rain
 
