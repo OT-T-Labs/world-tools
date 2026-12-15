@@ -15,3 +15,5 @@
   `world/vertex_ao_swap`, `world/vertex_ao_debug`, `world/vertex_ao_strength`, `world/vertex_ao_stats`, the menu OTT
   Labs > World Tools > Vertex AO, and the vertex AO settings asset. The debug shader is `Hidden/OTT Labs/Vertex AO
   Debug`.
+- **Weather preview**: `world/weather_preview`, `world/weather_state`, the menu OTT Labs > World Tools > Weather
+  Preview; the lightning flash goes back to none when the editor returns to edit mode.

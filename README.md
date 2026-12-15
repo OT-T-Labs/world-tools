@@ -53,6 +53,8 @@ A world's own shaders may include the package's files by their path, for example
 | `world/vertex_ao_debug` | Show the AO as grey |
 | `world/vertex_ao_strength` | Set `_VertexAO` on the scene's materials |
 | `world/vertex_ao_stats` | The AO stored on a renderer or in a box of the world |
+| `world/weather_preview` | Set the weather the shaders show in the editor, or clear it |
+| `world/weather_state` | The weather globals and what the shaders make of them now |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -88,6 +90,16 @@ material.
 
 `world/rain_probe {x, z}` answers where the rain stops over a place. `top` in the settings is the height the bake
 looks down from: what lies above it stops no rain, which keeps a tall building from drying the ground far downwind.
+
+## Weather preview
+
+At runtime a world's weather driver sets the shader globals that the sky, the rain bands, the plants and the wet
+surfaces read. In edit mode nobody does, and everything shows its default: heavy rain, a gusty wind, the usual
+lightning, fog, normal traffic. **OTT Labs > World Tools > Weather Preview** (`world/weather_preview`) sets them for
+a look or a render, as if the state had stood for long: by `level` (`off`, `light`, `heavy`, `storm`, with `storm`,
+`fogOn` and `trafficLevel`) or by the channels' own numbers; `clear` returns to the default. Nothing is saved.
+`world/weather_state` answers what the shaders see now. A lightning flash that a stopped play session left standing
+is taken back whenever the editor returns to edit mode.
 
 ## Vertex AO
 

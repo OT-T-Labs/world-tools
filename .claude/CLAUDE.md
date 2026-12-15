@@ -40,6 +40,7 @@ Using it is in `README.md`.
 | Window | `Editor/WorldToolsWindow.cs`: OTT Labs > World Tools > Overview |
 | Rain | `Editor/Rain/`: `WorldRainSettings` (the asset), `WorldRain` (blockers, stop maps, tile mesh, probe), `WorldRainModule` (the `world/rain_*` endpoints and the menu) |
 | Vertex AO | `Editor/VertexAO/`: `WorldVertexAOSettings` (the asset), `WorldVertexAO` (scope, targets, casters, records, the entry points), `WorldVertexAOBake` (rays, refinement, the mesh of a job), `WorldVertexAOWrite` (what a bake writes, and a bake against what is applied), `WorldVertexAOModule` (the `world/vertex_ao_*` endpoints and the menu) |
+| Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset` |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
 | Checks | `Tools~/check_comments.py` |
 
@@ -57,6 +58,11 @@ Using it is in `README.md`.
 - Write a generated asset in place (a mesh through `Clear` and its setters, a texture through `SetPixelData`), save
   with `AssetDatabase.SaveAssetIfDirty` on the assets the tool wrote, never `SaveAssets`.
 - A step that changes nothing marks nothing dirty.
+- A module is created on any thread: its class has no static constructor that touches Unity. What must run at load
+  is a class of its own with `[InitializeOnLoad]`.
+- A test that opens a scratch scene ends by putting the world's lightmaps back (Bakery's `ftLightmaps.RefreshFull`):
+  an additive scene that comes and goes empties them in the editor. A scratch scene is saved into a scratch folder
+  before anything in it is identified: objects of an untitled scene have no ids.
 
 ## The worlds
 
