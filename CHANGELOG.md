@@ -11,3 +11,7 @@
 - **Rain**: `world/rain_stop_maps`, `world/rain_tile_mesh`, `world/rain_use_tile`, `world/rain_probe`,
   `world/rain_preview`, the menu OTT Labs > World Tools > Rain, and the rain settings asset.
 - **For editor scripts**: `OTTLabs.WorldTools.WorldTools.Call(path, json)` reaches every endpoint.
+- **Vertex AO**: `world/vertex_ao_report`, `world/vertex_ao_apply`, `world/vertex_ao_revert`, `world/vertex_ao_drop`,
+  `world/vertex_ao_swap`, `world/vertex_ao_debug`, `world/vertex_ao_strength`, `world/vertex_ao_stats`, the menu OTT
+  Labs > World Tools > Vertex AO, and the vertex AO settings asset. The debug shader is `Hidden/OTT Labs/Vertex AO
+  Debug`.

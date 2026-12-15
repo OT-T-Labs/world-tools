@@ -17,6 +17,7 @@ namespace OTTLabs.Editor.World
         private static readonly Dictionary<string, Type> _types = new Dictionary<string, Type>
         {
             ["rain"] = typeof(WorldRainSettings),
+            ["vertex_ao"] = typeof(WorldVertexAOSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>
@@ -160,6 +161,13 @@ namespace OTTLabs.Editor.World
                 case SerializedPropertyType.Rect:
                     var r = p.rectValue;
                     return new JObject { ["x"] = R(r.x), ["y"] = R(r.y), ["width"] = R(r.width), ["height"] = R(r.height) };
+                case SerializedPropertyType.Bounds:
+                    var box = p.boundsValue;
+                    return new JObject
+                    {
+                        ["min"] = new JArray(R(box.min.x), R(box.min.y), R(box.min.z)),
+                        ["max"] = new JArray(R(box.max.x), R(box.max.y), R(box.max.z)),
+                    };
                 case SerializedPropertyType.Vector2: return new JArray(R(p.vector2Value.x), R(p.vector2Value.y));
                 case SerializedPropertyType.Vector3: return new JArray(R(p.vector3Value.x), R(p.vector3Value.y), R(p.vector3Value.z));
                 case SerializedPropertyType.Vector4: return new JArray(R(p.vector4Value.x), R(p.vector4Value.y), R(p.vector4Value.z), R(p.vector4Value.w));
@@ -213,6 +221,12 @@ namespace OTTLabs.Editor.World
                         else if (v is JObject ro)
                             p.rectValue = new Rect(ro["x"].Value<float>(), ro["y"].Value<float>(), ro["width"].Value<float>(), ro["height"].Value<float>());
                         else return "a rect is {x, y, width, height} or [x, y, width, height]";
+                        return null;
+                    case SerializedPropertyType.Bounds:
+                        if (!(v is JObject bo) || !(bo["min"] is JArray) || !(bo["max"] is JArray)) return "a box is {min: [x, y, z], max: [x, y, z]}";
+                        var bounds = new Bounds();
+                        bounds.SetMinMax(new Vector3(F(bo["min"], 0), F(bo["min"], 1), F(bo["min"], 2)), new Vector3(F(bo["max"], 0), F(bo["max"], 1), F(bo["max"], 2)));
+                        p.boundsValue = bounds;
                         return null;
                     case SerializedPropertyType.Vector2: p.vector2Value = new Vector2(F(v, 0), F(v, 1)); return null;
                     case SerializedPropertyType.Vector3: p.vector3Value = new Vector3(F(v, 0), F(v, 1), F(v, 2)); return null;

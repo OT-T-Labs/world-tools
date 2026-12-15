@@ -45,6 +45,14 @@ A world's own shaders may include the package's files by their path, for example
 | `world/rain_use_tile` | Put that mesh on the rain renderers and switch the material to it |
 | `world/rain_probe` | The height at which rain stops over a place, for each wind |
 | `world/rain_preview` | The stop maps as grey pictures |
+| `world/vertex_ao_report` | What the vertex AO would take, why others are left out, what is applied |
+| `world/vertex_ao_apply` | Bake the vertex AO and apply it |
+| `world/vertex_ao_revert` | Take the applied AO off and delete its meshes |
+| `world/vertex_ao_drop` | Take the AO off some renderers without a new bake |
+| `world/vertex_ao_swap` | Show the AO or the source meshes, for a pair of renders |
+| `world/vertex_ao_debug` | Show the AO as grey |
+| `world/vertex_ao_strength` | Set `_VertexAO` on the scene's materials |
+| `world/vertex_ao_stats` | The AO stored on a renderer or in a box of the world |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -80,6 +88,38 @@ material.
 
 `world/rain_probe {x, z}` answers where the rain stops over a place. `top` in the settings is the height the bake
 looks down from: what lies above it stops no rain, which keeps a tall building from drying the ground far downwind.
+
+## Vertex AO
+
+A lightmapped surface has its contact shade from the bake. What is lit by light volumes or probes sees only their
+coarse cells: its insides, its undersides and the corners where it meets a wall stay as bright as its open faces. The
+vertex AO traces a hemisphere of rays at every vertex against the scene's solid geometry and writes the result into
+the alpha of the vertex colour. The Standard LV family and `Wet Metal` multiply their occlusion by it, scaled by the
+material's `_VertexAO`.
+
+- **Targets**: active mesh renderers without a lightmap, on the settings' shaders, that nothing moves (a rigid body,
+  an animator, a pickup, object sync, a property block, a renderer or transform field of an UdonSharp behaviour) and
+  whose mesh is not moved by its vertex shader. `world/vertex_ao_report` lists how many, and why the others are not.
+- **Casters**: the opaque submeshes of everything near a target, lightmapped architecture included. A level of detail
+  is shaded by its own level only.
+- **Refinement**: props are low in polygons, so the bake adds vertices where the shade bends: an edge is split where
+  the shade at its middle differs from the blend of its ends. `growth` and the `budgets` of the settings keep a mesh
+  from growing without end; thin steel and far levels of detail need a budget.
+- **What is written**: a model placed once gets a copy of its mesh. A model placed more than once shares one mesh
+  among its placements, refined for all of them, and each placement carries its own shade in a colour stream of four
+  bytes a vertex. Everything goes into the settings' mesh folder; the records file names every renderer and its
+  source mesh.
+
+1. Make the vertex AO settings: the mesh folder, the records file, the numbers of the shade, which renderers take it
+   (`maxShared`, `alwaysModels`, `areas`) and budgets.
+2. **OTT Labs > World Tools > Vertex AO > Bake And Apply** (`world/vertex_ao_apply`) after a lighting bake, and again
+   whenever what stands near the targets changed. It runs for minutes in a large scene. A mesh combiner must be
+   reverted first: it draws its outputs in place of the sources.
+3. **Revert** (`world/vertex_ao_revert`) before anything rebuilds the models the AO was baked on: a copy would outlive
+   its model.
+
+`world/vertex_ao_apply {write: false}` bakes without changing anything and answers how the result differs from what
+is applied: `identical` when nothing near the targets changed since.
 
 ## From a world's own editor scripts
 

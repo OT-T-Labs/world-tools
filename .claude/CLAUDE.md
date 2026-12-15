@@ -39,6 +39,7 @@ Using it is in `README.md`.
 | For world scripts | `Editor/Api/` (assembly `OttLabs.WorldTools.Api.Editor`, no references, auto-referenced): `OTTLabs.WorldTools.WorldTools.Call`; it finds `Editor/WorldToolsBridge.cs` by name |
 | Window | `Editor/WorldToolsWindow.cs`: OTT Labs > World Tools > Overview |
 | Rain | `Editor/Rain/`: `WorldRainSettings` (the asset), `WorldRain` (blockers, stop maps, tile mesh, probe), `WorldRainModule` (the `world/rain_*` endpoints and the menu) |
+| Vertex AO | `Editor/VertexAO/`: `WorldVertexAOSettings` (the asset), `WorldVertexAO` (scope, targets, casters, records, the entry points), `WorldVertexAOBake` (rays, refinement, the mesh of a job), `WorldVertexAOWrite` (what a bake writes, and a bake against what is applied), `WorldVertexAOModule` (the `world/vertex_ao_*` endpoints and the menu) |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
 | Checks | `Tools~/check_comments.py` |
 
@@ -74,6 +75,19 @@ Using it is in `README.md`.
   20, z -10 to 24 at 0.06 m, far map `Rain Stop City.asset` over 1,200 m at 2 m, top 700, bottom -700, skip roots
   `Rain`, `Fog`, `Storm FX`, `Sleep Zones`, `Debug Fog Probes`, `Room Mirrors`, and the skip shaders of its tool's list
   that the package's default does not name.
+  Its vertex AO, for its settings asset (from its `Assets/Cyrus/Editor/VertexAO.cs`): mesh folder
+  `Assets/Cyrus/Models/Vertex AO`, records `Docs/Rendering/vertex_ao.json`, blocked by
+  `Docs/Rendering/combine_recipe.applied.json`; growth 12 and the budget list of its `Params.budgetUnder`; shaders
+  without the cut-outs but with `Cyrus/Volcano Base`; colour-blind `OTT Labs/Beacon` and `OTT Labs/Wet Facade`; not
+  occluding `OTT Labs/Window Blind`, `OTT Labs/Vault Shade`, `FX/MirrorReflection`, `OTT Labs/Mirror Clear`,
+  `OTT Labs/Rain Glass`; also occluding its depth diet's queue (`DepthDiet.Queue`); skip path
+  `OtterApartment/Skyroof Frame/`, skip name ending `Mirror Glass`; still paths `Vaporizers/Volcano/Volcano Base` and
+  `Vaporizers/Volcano/Herb Chamber`; ignored behaviour `ApartmentAmbience`; no `maxShared`. Its scope is "inside a
+  room or inside the building's outside box": the rooms of its `ProbeSides.IsInside` and the box (-15.5, -1.5, -5.5)
+  to (15.5, 27, 21) become `areas`. Three things its tool does that the package's does not yet: every placement gets
+  a whole copy (no shared mesh and stream: its records have no `stream`, which the package reads as a copy), one
+  bake for all levels of detail together (the package traces a level against its own level), and `Preview`, which
+  draws a trial bake for one render.
 
 ## When you add or change an endpoint
 

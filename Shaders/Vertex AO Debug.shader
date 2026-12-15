@@ -22,7 +22,7 @@
 
 // Editor check of VertexAO.cs (2026-10-02): the vertex colour's alpha (the baked AO) as grey, times a soft key light so
 // the shapes read. VertexAO.Debug(true) puts it on every AO target, Debug(false) puts the materials back. Not shipped.
-Shader "Hidden/Cyrus/Vertex AO Debug"
+Shader "Hidden/OTT Labs/Vertex AO Debug"
 {
     SubShader
     {
