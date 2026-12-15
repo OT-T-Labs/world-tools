@@ -1,7 +1,8 @@
 # OTT Labs World Tools: working on the package
 
 This repository is the Unity package `de.ott-labs.world-tools`: the shaders and editor tools that the worlds share.
-Its repository is `Y:\Git\world-tools`; the work branch is checked out as a git worktree at
+Its repository is `Y:\Git\world-tools` (origin `ssh://git@git.ott-labs.de:2222/OTT-Labs/world-tools.git`; pushes need
+the Pageant variables, see the global notes); the work branch is checked out as a git worktree at
 `E:\Unity\OTT City Streets\Packages\de.ott-labs.world-tools`, so Unity edits the files git tracks. It depends on OTT
 Labs Editor Core (`Y:\Git\editor-core`); the OTTLabs MCP Server (`Y:\Git\UnityMCP`) serves its endpoints to agents.
 Using it is in `README.md`.
@@ -31,12 +32,30 @@ Using it is in `README.md`.
 
 | Area | Files |
 |---|---|
-| Module | `Editor/WorldToolsModule.cs`: declarations, annotations and dispatch of every `world/*` endpoint |
+| Package module | `Editor/WorldToolsModule.cs`: `world/status`, `world/shaders`, `world/settings` |
 | Package facts | `Editor/WorldToolsPackage.cs`: paths, the installed stacks, the shader file lists |
 | Shader report | `Editor/WorldToolsShaders.cs`: what `world/shaders` answers |
+| Settings | `Editor/WorldToolsSettings.cs`: the tool-to-settings-type table, finding the asset a call means, any settings asset as JSON and back (serialized properties; an asset reference is its path) |
+| For world scripts | `Editor/Api/` (assembly `OttLabs.WorldTools.Api.Editor`, no references, auto-referenced): `OTTLabs.WorldTools.WorldTools.Call`; it finds `Editor/WorldToolsBridge.cs` by name |
 | Window | `Editor/WorldToolsWindow.cs`: OTT Labs > World Tools > Overview |
+| Rain | `Editor/Rain/`: `WorldRainSettings` (the asset), `WorldRain` (blockers, stop maps, tile mesh, probe), `WorldRainModule` (the `world/rain_*` endpoints and the menu) |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
 | Checks | `Tools~/check_comments.py` |
+
+## A tool
+
+- One folder under `Editor/`, with a module of its own (`IMcpModule`; the core finds every module), the logic in a
+  static class, and a settings class when the tool needs to know things of a world.
+- A settings class is a `public sealed class ... : ScriptableObject` with `[CreateAssetMenu(menuName = "OTT Labs/World
+  Tools/...")]`, its file named after it, registered in `WorldToolsSettings._types`. Its `.meta` never changes: the
+  worlds' assets name the script by GUID. Fields are plain data with tooltips; generated assets are named by path
+  (they may not exist yet), existing ones by reference.
+- An endpoint that writes assets has `write` (default true): with false it writes nothing and reports how its result
+  differs from what is there. That is the check when a tool is moved in from a world: the new tool against the old
+  one's output, texel for texel or byte for byte.
+- Write a generated asset in place (a mesh through `Clear` and its setters, a texture through `SetPixelData`), save
+  with `AssetDatabase.SaveAssetIfDirty` on the assets the tool wrote, never `SaveAssets`.
+- A step that changes nothing marks nothing dirty.
 
 ## The worlds
 
@@ -46,7 +65,15 @@ Using it is in `README.md`.
 - **Cyrus Appartment** (`E:\Unity\Cyrus Appartment`) still draws with its own copies under `Assets/Cyrus/Shaders`,
   with the same GUIDs. 14 of the files differ from the package's (the edits OTT City Streets needed). Before that
   world reads the package, each difference gets a switch or a default that leaves the Appartment's look as it is,
-  checked on its screen; then its copies are deleted in the same step as the package is installed.
+  checked on its screen; then its copies are deleted in the same step as the package is installed. It moves last,
+  when every tool is in the package.
+  Its rain values, for its settings asset (from its `Assets/Cyrus/Editor/RainFollow.cs`): material
+  `Assets/Cyrus/Materials/Rain Streaks.mat`, renderers `Rain` and `Rain/Rain Storm Layer`, tile mesh
+  `Assets/Cyrus/Models/Rain/Rain Follow.asset`, drop sets 1660 / 17280 / 10380 (tiles 24 / 60 / 104, heights 16 / 32 /
+  32, the third fading in from 24 to 30), near map `Assets/Cyrus/Textures/Rain/Rain Stop House.asset` over x -20 to
+  20, z -10 to 24 at 0.06 m, far map `Rain Stop City.asset` over 1,200 m at 2 m, top 700, bottom -700, skip roots
+  `Rain`, `Fog`, `Storm FX`, `Sleep Zones`, `Debug Fog Probes`, `Room Mirrors`, and the skip shaders of its tool's list
+  that the package's default does not name.
 
 ## When you add or change an endpoint
 

@@ -37,8 +37,60 @@ A world's own shaders may include the package's files by their path, for example
 
 | Endpoint | What it does |
 |---|---|
-| `world/status` | The package's version, what it finds installed beside it, how many of its shaders compile, its endpoints |
+| `world/status` | The package's version, what it finds installed beside it, how many of its shaders compile, the tools' settings assets, its endpoints |
 | `world/shaders` | Each shader with its compile errors and the number of material assets that use it; materials whose shader is missing |
+| `world/settings` | A tool's settings asset: its values, `set` to change some, `create` to write a new one |
+| `world/rain_stop_maps` | Bake the rain's stop maps from the open scene |
+| `world/rain_tile_mesh` | Build the mesh of the rain that follows the camera |
+| `world/rain_use_tile` | Put that mesh on the rain renderers and switch the material to it |
+| `world/rain_probe` | The height at which rain stops over a place, for each wind |
+| `world/rain_preview` | The stop maps as grey pictures |
+
+An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
+result would differ from what is there.
+
+## Settings
+
+A tool keeps what it must know of a world in a settings asset of that world: paths, areas, names of scene objects.
+One asset a tool, anywhere under `Assets`. Create it with **Assets > Create > OTT Labs > World Tools**, or with
+`world/settings`:
+
+```json
+{ "tool": "rain", "create": true, "settings": "Assets/World Tools/Rain.asset",
+  "set": { "material": "Assets/Materials/Rain Streaks.mat", "renderers": ["Weather/Rain"],
+           "nearArea": { "x": -50, "y": -50, "width": 100, "height": 100 } } }
+```
+
+An asset reference is written as the asset's path. An endpoint of a tool finds the only settings asset of its kind;
+with several, `settings` names the one to use.
+
+## Rain
+
+The rain of `OTT Labs/Rain Streaks` is a tile of drops that wraps around whichever camera draws it. A drop ends on
+the first surface on its slanted way down, read from two **stop maps** baked from the scene: a near area in fine
+texels and a far one in coarse texels, each with a channel for the calm wind, the storm and the gale of the rain
+material.
+
+1. Make the rain settings: the material, the hierarchy paths of the rain renderers, where the mesh and the two maps
+   are written, the two areas, and what stops no rain (shaders and whole root objects).
+2. **OTT Labs > World Tools > Rain > Build Tile Mesh** (`world/rain_tile_mesh`), once, and again when the drop sets
+   change.
+3. **Use Tile On The Rain Renderers** (`world/rain_use_tile`), once.
+4. **Bake Stop Maps** (`world/rain_stop_maps`) whenever geometry changed where rain falls.
+
+`world/rain_probe {x, z}` answers where the rain stops over a place. `top` in the settings is the height the bake
+looks down from: what lies above it stops no rain, which keeps a tall building from drying the ground far downwind.
+
+## From a world's own editor scripts
+
+```csharp
+string answer = OTTLabs.WorldTools.WorldTools.Call("world/rain_stop_maps", "{\"write\": false}");
+bool ok = OTTLabs.WorldTools.WorldTools.Succeeded(answer);
+```
+
+`Call` takes any endpoint's path and a JSON body and returns the JSON answer:
+`{"success": true, "result": ...}` or `{"success": false, "error": "..."}`. The assembly it lives in has no
+dependencies, so a script that calls it compiles in any project with the package.
 
 ## The Overview window
 

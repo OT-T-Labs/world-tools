@@ -1,0 +1,8 @@
+{
+  "name": "OttLabs.WorldTools.Api.Editor",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

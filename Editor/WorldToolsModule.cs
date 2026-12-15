@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using OTTLabs.Editor.MCP;
 using UnityEngine;
@@ -8,15 +9,17 @@ using static OTTLabs.Editor.MCP.OTTLabsMCPSchema;
 namespace OTTLabs.Editor.World
 {
     /// <summary>
-    /// The world/* endpoints: every step of the World Tools that the windows run, and that agents run through the
-    /// OTTLabs MCP Server when it is installed.
+    /// The endpoints of the package as a whole: its state in the project, its shaders, the tools' settings assets. Each
+    /// tool has a module of its own beside this one; the windows run their endpoints, and agents do through the OTTLabs
+    /// MCP Server when it is installed.
     /// </summary>
     internal sealed class WorldToolsModule : IMcpModule, IMcpModuleRules
     {
         private static readonly Dictionary<string, JObject> _annotations = new Dictionary<string, JObject>
         {
-            ["world/status"]  = Annotations("World Tools Status", readOnly: true, destructive: false, idempotent: true, openWorld: false),
-            ["world/shaders"] = Annotations("World Tools Shaders", readOnly: true, destructive: false, idempotent: true, openWorld: false),
+            ["world/status"]   = Annotations("World Tools Status", readOnly: true, destructive: false, idempotent: true, openWorld: false),
+            ["world/shaders"]  = Annotations("World Tools Shaders", readOnly: true, destructive: false, idempotent: true, openWorld: false),
+            ["world/settings"] = Annotations("World Tools Settings", readOnly: false, destructive: false, idempotent: true, openWorld: false),
         };
 
         private static readonly Dictionary<string, (string when, Func<JObject, bool> defers)> _deferring =
@@ -33,10 +36,10 @@ namespace OTTLabs.Editor.World
             yield return Returns(T("world_status", "world/status",
                 "The World Tools in this project: the package's version, what it finds installed beside it (VRC Light " +
                 "Volumes, Bakery, Magic Light Probes, OTT Vertex Drive, the VRChat Worlds SDK, UdonSharp, the MCP server), " +
-                "how many of its shaders compile, and its endpoints.",
+                "how many of its shaders compile, the settings assets of its tools, and its endpoints.",
                 Schema()),
                 "{package{name, version, path}, unity, stacks{<name>{installed, version?, usedFor}}, " +
-                "shaders{count, withErrors, includes}, endpoints[{path, title}]}");
+                "shaders{count, withErrors, includes}, settings[{tool, type, assets[]}], endpoints[{path, title}]}");
 
             yield return Returns(T("world_shaders", "world/shaders",
                 "The package's shaders as this project sees them: name, file, compile errors, and how many material " +
@@ -49,24 +52,41 @@ namespace OTTLabs.Editor.World
                 })),
                 "{folder, count, withErrors, includes, materials{inProject, onPackage, shaderMissing, missing[]}?, " +
                 "shaders[{file, name, errors[]?, warnings?, materials?}]}");
+
+            yield return Returns(T("world_settings", "world/settings",
+                "The settings asset of a tool: what the tool needs to know of this world (paths, areas, object names). " +
+                "Without tool: every tool that has settings and its assets. With tool: the values of its asset; set " +
+                "changes the named ones (an asset reference is the asset's path, a rect is {x, y, width, height}); create " +
+                "writes a new asset at settings first. A call that is refused changes nothing.",
+                Schema(null, new JObject
+                {
+                    ["tool"]     = Str("The tool, for example rain"),
+                    ["settings"] = Str("Path of the settings asset (default: the only one of the tool in the project; required with create)"),
+                    ["create"]   = Bool("Create the asset at settings with the tool's defaults (default false)"),
+                    ["set"]      = Obj("Values to change, by the setting's name"),
+                })),
+                "{tools[{tool, type, assets[]}]} | {tool, path, created, values{<setting>: value}}");
         }
 
         public bool TryHandle(string path, JObject p, out string result)
         {
             switch (path)
             {
-                case "world/status":  result = Status(); return true;
-                case "world/shaders": result = Shaders(p); return true;
-                default:              result = null; return false;
+                case "world/status":   result = Status(); return true;
+                case "world/shaders":  result = Shaders(p); return true;
+                case "world/settings": result = WorldToolsSettings.Handle(p); return true;
+                default:               result = null; return false;
             }
         }
 
-        private string Status()
+        private static string Status()
         {
             var shaders = WorldToolsShaders.Report(false, 0);
+
             var endpoints = new JArray();
-            foreach (var pair in _annotations)
-                endpoints.Add(new JObject { ["path"] = pair.Key, ["title"] = pair.Value["title"] });
+            foreach (var module in OTTLabsMCPModules.All.Where(m => m.GetType().Namespace == typeof(WorldToolsModule).Namespace))
+                foreach (var pair in module.Annotations.OrderBy(a => a.Key, StringComparer.Ordinal))
+                    endpoints.Add(new JObject { ["path"] = pair.Key, ["title"] = pair.Value["title"] });
 
             return MCPJson.Ok(new JObject
             {
@@ -84,6 +104,7 @@ namespace OTTLabs.Editor.World
                     ["withErrors"] = shaders["withErrors"],
                     ["includes"]   = shaders["includes"],
                 },
+                ["settings"]  = WorldToolsSettings.List(),
                 ["endpoints"] = endpoints,
             });
         }

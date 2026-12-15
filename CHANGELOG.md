@@ -7,3 +7,7 @@
   GUIDs they had in the worlds they come from, so those worlds' materials find them here.
 - **Endpoints**: `world/status` and `world/shaders`.
 - **Window**: OTT Labs > World Tools > Overview.
+- **Settings**: a tool's values for one world in a settings asset; `world/settings` reads, changes and creates them.
+- **Rain**: `world/rain_stop_maps`, `world/rain_tile_mesh`, `world/rain_use_tile`, `world/rain_probe`,
+  `world/rain_preview`, the menu OTT Labs > World Tools > Rain, and the rain settings asset.
+- **For editor scripts**: `OTTLabs.WorldTools.WorldTools.Call(path, json)` reaches every endpoint.
