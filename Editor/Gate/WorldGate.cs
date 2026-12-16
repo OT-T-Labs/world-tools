@@ -193,6 +193,8 @@ namespace OTTLabs.Editor.World
                 string path = WorldSolids.PathOf(scope);
                 // a path names one object only while no sibling shares its name
                 if (MCPValueConverter.FindSceneObject(path) != scope.gameObject) continue;
+                if (WorldProgress.Cancelled) break;
+                WorldProgress.Report(audit + ", object by object: " + path);
                 JObject answer = AskAudit(server, audit, path);
                 calls++;
                 if (answer == null) continue;
@@ -251,6 +253,7 @@ namespace OTTLabs.Editor.World
             if (!string.IsNullOrEmpty(s.scenePath) && open != s.scenePath) lists.errors.Add("the open scene is " + open + ", not the world's");
             if (state["activeScene"]?["isDirty"]?.Value<bool>() == true) lists.notes.Add("the scene has unsaved changes (a build saves it first)");
 
+            WorldProgress.Report("the world's checks before the audits", 0.02f, true);
             foreach (string check in s.checksBefore ?? new string[0])
             {
                 if (string.IsNullOrWhiteSpace(check)) continue;
@@ -258,6 +261,7 @@ namespace OTTLabs.Editor.World
                 if (fault != null) return MCPEnvelope.Error(fault, McpReason.InvalidParams, false);
             }
 
+            WorldProgress.Report("shaders with errors, the VRChat SDK and its validation", 0.05f, true);
             JObject shaders = Ask(server, "shader/errors", null, out string shaderError);
             if (shaders == null) lists.errors.Add("shader/errors: " + shaderError);
             else
@@ -278,6 +282,8 @@ namespace OTTLabs.Editor.World
             foreach (string audit in s.audits ?? new string[0])
             {
                 if (string.IsNullOrWhiteSpace(audit)) continue;
+                if (WorldProgress.Cancelled) return MCPEnvelope.Error(WorldProgress.CancelledText + ": the gate judged " + asked + " of its audits", McpReason.InvalidParams, false);
+                WorldProgress.Report(audit + " (" + (asked + 1) + " of " + s.audits.Length + ")", 0.1f + 0.78f * asked / Mathf.Max(1, s.audits.Length), true);
                 asked++;
                 JObject result = Ask(server, audit, new JObject { ["max"] = 5000, ["severity"] = "warning", ["_maxChars"] = 8000000 }, out string auditError);
                 if (result == null) { lists.errors.Add(audit + " did not answer: " + auditError); continue; }
@@ -324,6 +330,7 @@ namespace OTTLabs.Editor.World
                 }
             }
 
+            WorldProgress.Report("the world's checks after the audits", 0.9f, true);
             foreach (string check in s.checksAfter ?? new string[0])
             {
                 if (string.IsNullOrWhiteSpace(check)) continue;

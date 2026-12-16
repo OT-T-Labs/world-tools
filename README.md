@@ -106,6 +106,19 @@ A world's own shaders may include the package's files by their path, for example
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
 
+## While a step runs
+
+A step that takes longer than a moment blocks the editor, so it shows the editor's progress bar, titled "World Tools:" and what runs: it
+appears when the endpoint is called, from a menu or from a script alike, and goes when the call ends, however it ends. The longest steps
+say what they are at and how far: the release gate (each check and audit), the occlusion bake (its stages), the false-cull scan (the poses
+of the slice, each view it confirms), the never-seen scan (the spots), the static combine (the cells), the diet steps (each mesh, texture
+and shader pass) and the vertex AO bake. The others show their name, and the editor adds how long it has been busy. A tool that calls
+another shows in the same bar.
+
+The release gate and the false-cull scan only read, so their bar has a **Cancel** button: the step stops at its next piece and answers with
+an error that says so. A cancelled slice of a scan is not counted. A step that writes has no Cancel, since half of it would be worse than
+all or none.
+
 ## Settings
 
 A tool keeps what it must know of a world in a settings asset of that world: paths, areas, names of scene objects.

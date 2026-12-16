@@ -69,6 +69,7 @@ namespace OTTLabs.Editor.World
 
         public bool TryHandle(string path, JObject p, out string result)
         {
+            using var progress = _annotations.ContainsKey(path) ? WorldProgress.ForEndpoint(path) : null;
             if (!_annotations.ContainsKey(path)) { result = null; return false; }
             var settings = WorldToolsSettings.Find<WorldWetMaskSettings>(p, out string error);
             if (settings == null) { result = MCPEnvelope.Error(error, McpReason.NotFound, false); return true; }

@@ -477,7 +477,7 @@ namespace OTTLabs.Editor.World
 
         private static void Progress(string what, float fraction)
         {
-            if (_progress) EditorUtility.DisplayProgressBar("Vertex AO", what, Mathf.Clamp01(fraction));
+            WorldProgress.Report(what, Mathf.Clamp01(fraction));
         }
     }
 }

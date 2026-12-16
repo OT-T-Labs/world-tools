@@ -62,6 +62,7 @@ Using it is in `README.md`.
 | Diet | `Editor/Diet/`: `WorldDietSettings` (the asset: the mesh folders, the uv limit), `WorldDiet` (meshes marked not readable, the scene's textures set to Kaiser mipmaps, a shader's variants compiled for a build), `WorldDietModule` (`world/diet_meshes`, `world/diet_mips`, `world/shader_variants` and the menu) |
 | Build and upload | `Editor/Build/`: `WorldBuildSettings` (the asset: the scene, the world on VRChat, the AI usage disclosure, the records), `WorldBuildModule` (`world/test_build_start`, `world/test_build_status`, `world/upload_plan`, the menu; it reaches the SDK assembly by name). `Editor/Sdk/` is the assembly `OttLabs.WorldTools.Sdk.Editor`, the only code that references the VRChat SDK: `WorldSdkBuild` (the test build), `WorldSdkUpload` (the plan, and the upload as a menu item) |
 | Light meshes | `Editor/Api/LightMeshes.cs` (public, in the API assembly, for a world's builders: the light material, a renderer or a pane made a light mesh, the MLP Light, the reports; Bakery's and Magic Light Probes' types and fields by name), `Editor/LightMeshes/WorldLightMeshModule.cs` (the endpoints and the menu) |
+| Progress | `Editor/WorldProgress.cs`: the bar of a long step, its scopes, the table of the long endpoints, Cancel |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -256,6 +257,17 @@ stand-in holds positions and triangles only, has no occludee flag (an EditorOnly
 list of renderers a build then misses), and its line of the fingerprint ends with a hash of its mesh, since an
 opening does not show in the bounds. The inside probe and the blockers go by the occluder flag, so they see the
 stand-in and not the mesh it stands for.
+
+## Progress
+
+A step that can block the editor for more than a moment shows a progress bar: this is a rule for every tool, new or moved. `WorldProgress`
+holds the table of the long endpoints (`Long`: the bar's title, and whether it can be cancelled); each module's `TryHandle` opens the scope
+for the paths it owns in its first line, and a loop calls `WorldProgress.Report(what, share)`, which does nothing outside a scope and draws
+ten times a second at most. A new long endpoint gets a line in the table and reports from its main loop. Cancel only on a step that reads:
+the step asks `WorldProgress.Cancelled` between its pieces and answers with an error that holds `WorldProgress.CancelledText`. The button's
+answer arrives only when the bar is drawn, so a `Report(..., now: true)` stands before the question. The frame cost tools show no bar: it
+would be in what they time. A scope open at a domain reload is forgotten, and its bar is cleared on load (a flag in SessionState).
+Whether the bar is on screen can be read without a picture of the screen: the editor's process has a window with the bar's title.
 
 ## Build and upload
 

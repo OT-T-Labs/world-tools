@@ -320,14 +320,18 @@ namespace OTTLabs.Editor.World
             Scene scene = SceneManager.GetActiveScene();
             if (string.IsNullOrEmpty(scene.path)) return MCPEnvelope.Error("The active scene has no file: the baked data is kept beside it", McpReason.InvalidParams, false);
 
+            WorldProgress.Report("the flags, the stand-ins, the area and Umbra's values", 0.05f, true);
             string prepared = Prepare(s, true, 0);
             JObject prepare = MCPJsonText.ParseObject(prepared);
             if (prepare["success"]?.Value<bool>() != true) return prepared;
             // the bake reads the saved scene's renderers, and the scene points at its data only once saved
+            WorldProgress.Report("saving the scene", 0.15f, true);
             if (!EditorSceneManager.SaveScene(scene)) return MCPEnvelope.Error("The scene could not be saved before the bake", McpReason.Internal, false);
+            WorldProgress.Report("Umbra computes the occlusion data", 0.3f, true);
             DateTime start = DateTime.UtcNow;
             bool computed = StaticOcclusionCulling.Compute();
             double seconds = (DateTime.UtcNow - start).TotalSeconds;
+            WorldProgress.Report("saving the scene with its data", 0.9f, true);
             EditorSceneManager.SaveScene(scene);
 
             string data = DataOf(scene);

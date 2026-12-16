@@ -95,4 +95,6 @@
   light mesh with its Bakery/Light material and its MLP Light), `world/light_meshes`, `world/light_mesh_configure`,
   `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at`, and the menu OTT Labs >
   World Tools > Light Meshes.
+- **Progress**: every endpoint that can take long shows the editor's progress bar while it runs, with what it is at
+  and how far in the longest steps, and a Cancel button on the release gate and the false-cull scan.
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.

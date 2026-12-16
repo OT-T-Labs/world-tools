@@ -594,7 +594,6 @@ namespace OTTLabs.Editor.World
             finally
             {
                 DestroyOccluders(occluders);
-                if (_progress) EditorUtility.ClearProgressBar();
                 _progress = false;
             }
             return MCPJson.Ok(result);

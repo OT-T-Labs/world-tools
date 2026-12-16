@@ -496,8 +496,10 @@ namespace OTTLabs.Editor.World
                 int gb = 0, ga = 0, made = 0, unlike = 0, unreflected = 0, neverCulled = 0;
                 var firstCell = new List<float>(); var firstOwn = new List<float>();
                 Transform gRoot = null;
+                int cellAt = 0;
                 foreach (var c in cells)
                 {
+                    WorldProgress.Report(g.name + ": cell " + ++cellAt + " of " + cells.Count, (float)cellAt / Mathf.Max(1, cells.Count));
                     if (Placements(c) < g.minMembers) continue;
                     var (lightApart, reflApart) = KeepLitAlike(c);
                     unlike += lightApart;
@@ -691,6 +693,7 @@ namespace OTTLabs.Editor.World
                 if (s.tagged) Restore(go, "m_TagString", s.tagOverridden, () => go.tag = s.tagBefore);
                 back++;
             }
+            WorldProgress.Report(a.lodGroups.Length + " LOD groups on again", 0.7f, true);
             var lodObjs = FromGids(a.lodGroups.Select(l => l.gid).ToList());
             for (int i = 0; i < a.lodGroups.Length; i++)
             {

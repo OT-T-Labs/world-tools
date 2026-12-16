@@ -38,9 +38,12 @@ namespace OTTLabs.Editor.World
             long bytes = 0;
             var uvs = new List<Vector4>();
             var marked = new JArray();
-            if (folders.Length > 0)
-                foreach (string guid in AssetDatabase.FindAssets("t:Mesh", folders))
+            string[] guids = folders.Length > 0 ? AssetDatabase.FindAssets("t:Mesh", folders) : new string[0];
+            int at = 0;
+            if (guids.Length > 0)
+                foreach (string guid in guids)
                 {
+                    WorldProgress.Report("mesh " + ++at + " of " + guids.Length, (float)at / guids.Length);
                     string path = AssetDatabase.GUIDToAssetPath(guid);
                     if (!path.EndsWith(".asset", StringComparison.Ordinal)) continue;
                     var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -98,8 +101,10 @@ namespace OTTLabs.Editor.World
                 AssetDatabase.StartAssetEditing();
                 try
                 {
+                    int at = 0;
                     foreach (string path in paths)
                     {
+                        WorldProgress.Report("texture " + ++at + " of " + paths.Count + ": " + path, (float)at / paths.Count);
                         var importer = (TextureImporter)AssetImporter.GetAtPath(path);
                         importer.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
                         importer.SaveAndReimport();
@@ -135,6 +140,7 @@ namespace OTTLabs.Editor.World
                     ShaderData.Pass pass = sub.GetPass(p);
                     foreach (string set in (sets ?? "").Split('|'))
                     {
+                        WorldProgress.Report("subshader " + s + ", pass " + p + " (" + pass.Name + "), keywords [" + set + "]", (float)compiled / Mathf.Max(compiled + 1, 8));
                         string[] keywords = set.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                         foreach (ShaderType stage in new[] { ShaderType.Vertex, ShaderType.Fragment })
                         {

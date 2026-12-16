@@ -105,6 +105,7 @@ namespace OTTLabs.Editor.World
 
         public bool TryHandle(string path, JObject p, out string result)
         {
+            using var progress = _annotations.ContainsKey(path) ? WorldProgress.ForEndpoint(path) : null;
             result = null;
             if (!_annotations.ContainsKey(path)) return false;
             var settings = WorldToolsSettings.Find<WorldCombineSettings>(p, out string error);

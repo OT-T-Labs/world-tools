@@ -109,12 +109,15 @@ namespace OTTLabs.Editor.World
             var hits = new List<JObject>();
             if (slice.Count > 0)
             {
+                WorldProgress.Report("poses " + from + " to " + (from + slice.Count - 1) + " of " + total + ", culling off and on", total > 0 ? (float)from / total : 0f, true);
                 JObject audit = Call(server, "audit/false_culls", new JObject
                 {
                     ["poses"] = slice, ["maxPoses"] = MostPoses, ["budgetMs"] = budget, ["width"] = s.scanWidth, ["height"] = s.scanHeight, ["fov"] = s.fov,
                     ["threshold"] = s.threshold, ["minPixels"] = s.minPixels, ["max"] = MostPoses, ["severity"] = "info", ["_maxChars"] = 4000000,
                 }, out string auditError);
                 if (audit == null) return MCPEnvelope.Error(auditError, McpReason.Internal, false);
+                WorldProgress.Report("judging the views that differ", -1f, true);
+                if (WorldProgress.Cancelled) return MCPEnvelope.Error(WorldProgress.CancelledText + ": this slice is not counted", McpReason.InvalidParams, false);
                 rendered = audit["counts"]?["rendered"]?.Value<int>() ?? 0;
                 msPerPose = audit["counts"]?["msPerPose"]?.Value<double>() ?? 0;
                 if (rendered == 0)
@@ -132,8 +135,11 @@ namespace OTTLabs.Editor.World
                     return MCPEnvelope.Error(freezeError, McpReason.Internal, false);
                 try
                 {
+                    int confirming = 0;
                     foreach (JObject hit in hits)
                     {
+                        if (WorldProgress.Cancelled) return MCPEnvelope.Error(WorldProgress.CancelledText + ": this slice is not counted", McpReason.InvalidParams, false);
+                        WorldProgress.Report("a view differs: rendering it three times (" + ++confirming + " of " + hits.Count + ")", -1f, true);
                         float yaw = hit["yaw"]?.Value<float>() ?? 0f, pitch = hit["pitch"]?.Value<float>() ?? 0f;
                         var views = new Color32[3][];
                         for (int k = 0; k < 3; k++)

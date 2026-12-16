@@ -168,6 +168,7 @@ namespace OTTLabs.Editor.World
             if (keep) File.Copy(report, kept, true);
             DateTime start = DateTime.Now;
             AssetBundleManifest manifest;
+            WorldProgress.Report("building " + builds.Length + " trial bundles, each group alone", 0.1f, true);
             try { manifest = BuildPipeline.BuildAssetBundles(dir, builds, BuildAssetBundleOptions.ForceRebuildAssetBundle, EditorUserBuildSettings.activeBuildTarget); }
             finally
             {

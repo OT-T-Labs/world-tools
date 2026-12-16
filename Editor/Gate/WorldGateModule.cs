@@ -41,6 +41,7 @@ namespace OTTLabs.Editor.World
 
         public bool TryHandle(string path, JObject p, out string result)
         {
+            using var progress = _annotations.ContainsKey(path) ? WorldProgress.ForEndpoint(path) : null;
             if (path != "world/release_gate") { result = null; return false; }
             var settings = WorldToolsSettings.Find<WorldGateSettings>(p, out string error);
             result = settings == null ? MCPEnvelope.Error(error, McpReason.NotFound, false) : WorldGate.Run(settings);

@@ -85,6 +85,7 @@ namespace OTTLabs.Editor.World
 
         public bool TryHandle(string path, JObject p, out string result)
         {
+            using var progress = _annotations.ContainsKey(path) ? WorldProgress.ForEndpoint(path) : null;
             switch (path)
             {
                 case "world/build_report":       result = WorldSize.BuildReport(p); return true;

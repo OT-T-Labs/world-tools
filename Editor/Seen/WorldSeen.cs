@@ -424,8 +424,10 @@ namespace OTTLabs.Editor.World
                 };
                 var count = new Dictionary<int, int>();
                 var here = new HashSet<int>();
+                int spotAt = 0;
                 foreach (Vector3 spot in spots)
                 {
+                    WorldProgress.Report("spot " + ++spotAt + " of " + spots.Count + ", six views each", (float)spotAt / spots.Count);
                     here.Clear();
                     for (int face = 0; face < faces.Length; face++)
                     {

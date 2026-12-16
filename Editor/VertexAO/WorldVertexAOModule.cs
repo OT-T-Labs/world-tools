@@ -70,7 +70,7 @@ namespace OTTLabs.Editor.World
                     ["write"]   = Bool("Take the applied AO off, write the meshes and the records (default true)"),
                     ["filter"]  = Str("Only targets whose hierarchy path contains this (a trial: the applied AO of everything else goes too)"),
                     ["numbers"] = Obj("Numbers that replace the settings' for this call: radius, strength, floor, bias, rays, passes, tau, smooth, minEdge, growth"),
-                    ["progress"] = Bool("Show the editor's progress bar while it runs (default false)"),
+                    ["progress"] = Bool("Taken and ignored: the editor's progress bar shows while it runs either way"),
                 }))),
                 "{written, targets, casters{renderers, triangles}, vertices{before, after}, triangles{before, after}, seconds, skipped{<why>: count}, log, " +
                 "wrote{copies, streams, streamMegabytes, sharedMeshes, placementsOnTheirSource}?, meanAO?, darkest?, records?, " +
@@ -120,6 +120,7 @@ namespace OTTLabs.Editor.World
 
         public bool TryHandle(string path, JObject p, out string result)
         {
+            using var progress = _annotations.ContainsKey(path) ? WorldProgress.ForEndpoint(path) : null;
             if (!_annotations.ContainsKey(path)) { result = null; return false; }
             var settings = WorldToolsSettings.Find<WorldVertexAOSettings>(p, out string error);
             if (settings == null) { result = MCPEnvelope.Error(error, McpReason.NotFound, false); return true; }
