@@ -69,3 +69,7 @@
   LOD groups under a root, or the faces of one mesh sorted by footprints; per thing the spots it shows from, its
   pixels and its best spot), the menu OTT Labs > World Tools > Never Seen, and the replacement shader `Hidden/OTT
   Labs/Seen ID`.
+- **Size**: `world/build_report` (what the last build holds, with report.txt and assets.tsv), `world/size_groups`
+  (what each group of assets costs in the download, built alone as a compressed bundle; the last build's report is
+  kept), `world/size_compare`, `world/size_limits`, `world/renderer_inventory`, the menu OTT Labs > World Tools >
+  Size, and the size settings asset.

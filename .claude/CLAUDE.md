@@ -56,6 +56,7 @@ Using it is in `README.md`.
 | Lightmaps | `Editor/Lightmaps/`: `WorldLightmapSettings` (the asset: the folder of the group assets, the aims, the measures), `WorldLightmapBakery` (Bakery by name: the group asset, the selector, the project settings, its xatlas library bound to delegates), `WorldLightmapPacking` (a member's measure, both packers as Bakery runs them, the density along a texel's longer side), `WorldLightmapChecks` (shared texels, the texels of the next and of the last bake, the replay), `WorldLightmapGroups` (sizes, packers, assets, selectors), `WorldLightmapModule` (the `world/lightmap_*` endpoints and the menu) |
 | Occlusion | `Editor/Occlusion/`: `WorldOcclusionSettings` (the asset: the occluder rules, the area, Umbra's values, the record's path, the scan's measures), `WorldOcclusion` (the flags, the area and the values; the fingerprint; the data the saved scene points at; the bake; the record), `WorldOcclusionProbe` (rays against the occluders as mesh colliders in a preview physics scene: eyes inside solids, blockers), `WorldOcclusionScan` (the scan through the MCP server's `audit/false_culls` and `render/shot`, reached through its dispatcher by name; the three confirming views; the record's tally), `WorldOcclusionModule` (the `world/occlusion_*` endpoints and the menu) |
 | Never seen | `Editor/Seen/`: `WorldSeen` (the things: copies of renderers that draw a number, LOD groups, the faces of a mesh by footprints; what hides nothing; the six views of a spot and their count; the report and the picture), `WorldSeenModule` (`world/seen_scan` and the menu). The views are rendered with `Shaders/Seen ID.shader` as a replacement shader. No settings: everything is an argument |
+| Size | `Editor/Size/`: `WorldSizeSettings` (the asset: the groups a build's assets are weighed in), `WorldSize` (the last build's report by type and asset, the SDK's limits, the groups' trial bundles, two builds compared, the renderers' inventory), `WorldSizeModule` (`world/build_report`, `world/size_*`, `world/renderer_inventory` and the menu) |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -203,6 +204,10 @@ Using it is in `README.md`.
   leaves occludee flags as they are), and its occlusion is baked again after every combiner apply, which is a
   `last` step of its bake settings. Its rain glass shares a named GrabPass between the renders of one editor frame:
   the three confirming views are what keeps that out of a scan's result.
+
+  Its size tools are `Assets/Cyrus/Editor/MemoryAudit.cs` (`BuildBundle`: the last build's report) and its
+  `SdkSizeLimits`: the package's `world/build_report` and `world/size_limits` are the same reading. Its settings
+  asset needs only the groups its assets are weighed in.
 
 ## The bake chain
 

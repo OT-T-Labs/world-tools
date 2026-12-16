@@ -92,6 +92,11 @@ A world's own shaders may include the package's files by their path, for example
 | `world/occlusion_inside` | Whether eyes stand in the open or inside solid architecture |
 | `world/occlusion_blockers` | Which occluders stand between an eye and the renderers in a box, and from which side |
 | `world/seen_scan` | What nobody sees from where players stand: renderers, LOD groups, or the faces of one mesh sorted by footprints |
+| `world/build_report` | What the last build holds: uncompressed bytes by type and by asset, the shaders; report.txt and assets.tsv |
+| `world/size_groups` | What each group of a build's assets costs in the download, each built alone as a compressed bundle |
+| `world/size_compare` | Two builds' assets side by side, largest change first |
+| `world/size_limits` | The VRChat SDK's content size limits |
+| `world/renderer_inventory` | Every renderer of the scene as a line of a tab-separated file |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -578,6 +583,27 @@ Selection From The Scene View** runs it for the selected objects from the Scene 
 
 The scene is left as it was: the judged renderers are switched off while their numbered copies stand in for them,
 and switched on again.
+
+## Size
+
+A world's download is its bundle file, and the SDK refuses a bundle over its limit. The editor's report of a build
+says what the bundle holds, uncompressed; what a part costs in the download shows only when the part is compressed
+alone.
+
+- **Report The Last Build** (`world/build_report {out}`): every packed asset of the last build with its
+  uncompressed bytes, summed by type and by asset, and the shaders by size. With `out` it writes `report.txt` and
+  `assets.tsv` (bytes, types, path; largest first) into that folder: keep one folder a build. Ask right after the
+  build, since any later build of asset bundles replaces the editor's report.
+- `world/size_compare {old, new}`: two builds' `assets.tsv`: what grew, shrank, came and went.
+- `world/size_groups {tsv, out}`: the settings' groups sort a build's assets by type and a part of the path, first
+  match first; each group is built alone as a bundle with the build's compression, and the file's size is its
+  share of the download. Uncompressed sizes say little: a flat map packs to nearly nothing, a noisy one hardly at
+  all. The shares add up to more than the world's bundle, which stores once what the groups repeat. Shaders,
+  materials and scenes are left out. The editor's report of the last build is kept through the trial.
+- **Show The SDK's Size Limits** (`world/size_limits`): the limits as the installed SDK holds them.
+- `world/renderer_inventory {out}`: every renderer of the active scene as a line: whether it ships, its static
+  flags, lightmap, probes, shadows, LOD level, mesh, vertices, triangles and slots. Two inventories of two states
+  of a scene are compared with any diff tool.
 
 ## Frame cost
 
