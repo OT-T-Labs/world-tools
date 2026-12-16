@@ -45,6 +45,8 @@ A world's own shaders may include the package's files by their path, for example
 | `world/rain_use_tile` | Put that mesh on the rain renderers and switch the material to it |
 | `world/rain_probe` | The height at which rain stops over a place, for each wind |
 | `world/rain_preview` | The stop maps as grey pictures |
+| `world/exposure_scan` | What the rain reaches, thing by thing: the share of its rain that arrives on each |
+| `world/exposure_apply` | The dry twin of the wet material on every thing no rain reaches |
 | `world/vertex_ao_report` | What the vertex AO would take, why others are left out, what is applied |
 | `world/vertex_ao_apply` | Bake the vertex AO and apply it |
 | `world/vertex_ao_revert` | Take the applied AO off and delete its meshes |
@@ -172,6 +174,33 @@ material.
 
 `world/rain_probe {x, z}` answers where the rain stops over a place. `top` in the settings is the height the bake
 looks down from: what lies above it stops no rain, which keeps a tall building from drying the ground far downwind.
+
+## Rain exposure
+
+A material with a wet layer makes everything it draws wet. What stands under a roof must not be: a washing machine
+in a room, goods on a roofed stand. A mesh can keep the rain off its own faces (the atlas shader reads that from
+the vertex colour) and a world can name dry volumes, but a room at street level is neither. So the scene itself is
+asked.
+
+- A **thing** is a renderer, or a LOD group with all its levels, that is drawn by one of the settings' wet
+  materials or its dry twin. Its near level is sampled evenly over its area (`density` points a square metre,
+  between `minSamples` and `maxSamples`).
+- From just off each point the rain's ways are followed up: a straight one that counts for `straightWeight`, and
+  `slantedWays` at `slant` degrees, each by how squarely its rain would strike the face. What stops a way is what
+  stops the falling rain: the rain settings' list, near levels only, the thing itself included. A way is open
+  when it meets nothing below the rain settings' `top`. The wetness and the rain agree by construction.
+- A thing whose open share is under `dryBelow` is drawn by the **dry twin** of its material: the same material
+  without the wet layer. Every other thing keeps the wet one.
+
+**OTT Labs > World Tools > Rain Exposure > Scan** (`world/exposure_scan`) measures and answers per thing `open`
+(the share of its rain that arrives), `roofed` (the share of its surface with another thing straight above it),
+`others` (the share another thing stops) and `dry`, with the renderers an apply would change. **Apply**
+(`world/exposure_apply`) also sets the materials. A renderer of a prefab instance is measured against its prefab's
+materials: the twin is recorded as an override, an override left from an earlier form of a model is put right, and
+a thing that is wet again loses its override. Both write the settings' report file, when one is named.
+
+Run the apply after anything was placed or built anew, in the state the things stand in one by one: a mesh
+combiner's cell is judged as one thing, and its open share is not that of its parts.
 
 ## Weather preview
 

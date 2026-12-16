@@ -43,6 +43,7 @@ Using it is in `README.md`.
 | Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset` |
 | Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
 | Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
+| Rain exposure | `Editor/Exposure/`: `WorldExposureSettings` (the asset: the wet materials with their dry twins, the measure), `WorldExposure` (the things, the rays against the rain tool's blockers, the materials, the report), `WorldExposureModule` (the `world/exposure_*` endpoints and the menu) |
 | Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -140,6 +141,9 @@ Using it is in `README.md`.
   (12.5, 14.7, 20.5), which its tool uses only while the group has no probes (the package always counts the
   settings' boxes as well as the probes); margin 1; layer mask 1; proxy root `__MLP Solid Proxies`; void shell
   `Apartment Extension/Elevator Shaft`; light radius 0.25 (what its driver passes).
+  It has no rain exposure tool: its wet surfaces are dried by room boxes and baked masks. When it moves, the
+  package's exposure asks its scene for the first time; its pair would be its atlas's two materials, `Standard LV
+  Atlas Wet` and `Standard LV Atlas`.
 
 ## When you add or change an endpoint
 

@@ -36,3 +36,6 @@
   Tools > Light Probes, and the light probes settings asset: proxy colliders for what a probe calculation would not
   take for solid, and the probes inside closed geometry, in closed shells and on light meshes removed.
 - **Settings**: a layer mask is read and written as its number.
+- **Rain exposure**: `world/exposure_scan`, `world/exposure_apply`, the menu OTT Labs > World Tools > Rain Exposure,
+  and the rain exposure settings asset: every thing drawn by a material with a wet layer is asked by rays whether
+  rain reaches it, and what none reaches is drawn by the material's dry twin.
