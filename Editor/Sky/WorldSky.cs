@@ -224,9 +224,9 @@ namespace OTTLabs.Editor.World
                     {
                         m.SetFloat(s.horizonProperty, side);
                         EditorUtility.SetDirty(m);
+                        AssetDatabase.SaveAssetIfDirty(m);
                     }
             }
-            AssetDatabase.SaveAssets();
             return MCPJson.Ok(new JObject
             {
                 ["path"] = path,

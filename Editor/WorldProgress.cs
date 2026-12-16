@@ -69,6 +69,9 @@ namespace OTTLabs.Editor.World
             ["world/sky_state"] = ("Sky: what its reflection holds", false),
             ["world/reflection_probes_setup"] = ("Reflection probes: the set-up", false),
             ["world/reflection_anchors"] = ("Reflection probes: which one a renderer mirrors", false),
+            ["world/foliage_build"] = ("Foliage: the leaf meshes", false),
+            ["world/foliage_sway"] = ("Foliage: the boxes against the wind", false),
+            ["world/foliage_report"] = ("Foliage: what the meshes carry", false),
         };
 
         private const string OpenKey = "OttLabs.WorldTools.ProgressOpen";

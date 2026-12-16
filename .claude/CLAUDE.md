@@ -63,6 +63,7 @@ Using it is in `README.md`.
 | Build and upload | `Editor/Build/`: `WorldBuildSettings` (the asset: the scene, the world on VRChat, the AI usage disclosure, the records), `WorldBuildModule` (`world/test_build_start`, `world/test_build_status`, `world/upload_plan`, the menu; it reaches the SDK assembly by name). `Editor/Sdk/` is the assembly `OttLabs.WorldTools.Sdk.Editor`, the only code that references the VRChat SDK: `WorldSdkBuild` (the test build), `WorldSdkUpload` (the plan, and the upload as a menu item) |
 | Light meshes | `Editor/Api/LightMeshes.cs` (public, in the API assembly, for a world's builders: the light material, a renderer or a pane made a light mesh, the MLP Light, the reports; Bakery's and Magic Light Probes' types and fields by name), `Editor/LightMeshes/WorldLightMeshModule.cs` (the endpoints and the menu) |
 | Sky and reflections | `Editor/Sky/`: `WorldSkySettings` (the asset: the sky material, the cubemap, what is held while it bakes, the fog, the horizon's readers), `WorldSky` (the sky on the scene, the bake of the sky alone, the record of what a bake read, the state), `WorldReflectionProbes` (baked box probes from a list of places; which probe a renderer mirrors), `WorldSkyModule` (the `world/sky_*` and `world/reflection_*` endpoints and the menu) |
+| Foliage | `Editor/Foliage/`: `WorldFoliageSettings` (the asset: the model, the material, the root, the mesh folder, what holds a plant, the wind, the leaf sheet), `WorldFoliage` (an area's mesh from the model's, the plants that nothing holds, the scene's objects, the boxes against the wind, the report), `WorldFoliageModule` (the `world/foliage_*` endpoints and the menu) |
 | Progress | `Editor/WorldProgress.cs`: the bar of a long step, its scopes, the table of the long endpoints, Cancel |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -74,7 +75,8 @@ Using it is in `README.md`.
 - One folder under `Editor/`, with a module of its own (`IMcpModule`; the core finds every module), the logic in a
   static class, and a settings class when the tool needs to know things of a world.
 - A settings class is a `public sealed class ... : ScriptableObject` with `[CreateAssetMenu(menuName = "OTT Labs/World
-  Tools/...")]`, its file named after it, registered in `WorldToolsSettings._types`. Its `.meta` never changes: the
+  Tools/...")]`, its file named after it, registered in `WorldToolsSettings._types`. A reference to a model file is
+  typed `GameObject`: `world/settings` gives it the file's main object. Its `.meta` never changes: the
   worlds' assets name the script by GUID. Fields are plain data with tooltips; generated assets are named by path
   (they may not exist yet), existing ones by reference.
 - An endpoint that writes assets has `write` (default true): with false it writes nothing and reports how its result
@@ -228,6 +230,18 @@ Using it is in `README.md`.
   tuned on those numbers. The second cubemap is a `world/sky_bake` with `to` and its own size; the eye height of that
   one differs, so it wants a second settings asset or an argument. Its `SkyCompensation` is not in the package.
 
+  Its greenery is `Assets/Cyrus/Editor/GreeneryBuilder.cs`, another front end than the package's: its source is not a
+  model but pieces under the scene root `Greenery`, which it merges by area (a piece up to 6 m stays in one area,
+  longer runs split leaf by leaf) into `Greenery Combined` with a mesh an area under
+  `Assets/Cyrus/Models/Plants/Greenery Combined`. It writes a probe anchor into uv1's third number (the package
+  writes 0) and keeps the anchors' light in an atlas of its own (`Greenery Probes.asset`, refreshed after a bake by
+  a hook), maps the pieces' materials onto one plant atlas (`Docs/Plants/plant_atlas.json`), and has the kinds pot,
+  bark, foliage, stem, leaf, ivy (0 to 5). The same measures: a wall within 0.12 m of an ivy leaf, something within
+  0.15 m for a strand to hang from, a box wider by 0.4 m. Its `GreeneryFitCheck` asks more than the package's
+  build: leaves that poke through a surface, strands without a hold, planters off the floor, against colliders made
+  from every visible renderer. For that world the package needs that front end beside the model's, or its anchors
+  give way to the light volumes first.
+
 ## The bake chain
 
 `world/bake_run` only composes steps and hands them to `pipeline/run`; every step is an endpoint or a world's public
@@ -275,6 +289,13 @@ cubemap's meta `userData` (`sky ` and a hash of the material's JSON and the shap
 without one, and a checkout turns them round. A test that calls a world's old sky step runs that step's real bake when the cubemap is
 stale: look at what the old entry point writes before calling it. The probe endpoints have no settings: a world's places come from its own
 layout, so the list is an argument. `world/reflection_probes_setup` removes what the list does not name, so a caller sends the whole list.
+
+## Foliage
+
+The occludee flag belongs to the occlusion step, which takes it from a renderer of `hugeFrom` metres or more: the foliage build sets it on
+an area it makes and neither judges nor changes it on an area that is there, or the two steps would undo each other for ever. A plant is
+asked of the physics scene as it stands at the call: colliders that are switched off (merged props' sources) hold nothing. A test with
+`solidLayers` 0 is the bad input: every plant that needs a hold must go, and the triangles kept and dropped must add up to the model's.
 
 ## Progress
 

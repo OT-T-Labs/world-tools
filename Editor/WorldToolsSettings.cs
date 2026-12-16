@@ -33,6 +33,7 @@ namespace OTTLabs.Editor.World
             ["diet"] = typeof(WorldDietSettings),
             ["build"] = typeof(WorldBuildSettings),
             ["sky"] = typeof(WorldSkySettings),
+            ["foliage"] = typeof(WorldFoliageSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>
@@ -225,6 +226,13 @@ namespace OTTLabs.Editor.World
                     case SerializedPropertyType.ObjectReference:
                         if (v.Type == JTokenType.Null || v.ToString().Length == 0) { p.objectReferenceValue = null; return null; }
                         string assetPath = v.ToString();
+                        // the file's main object first: a model file holds its parts as objects of the same type
+                        var main = AssetDatabase.LoadMainAssetAtPath(assetPath);
+                        if (main != null)
+                        {
+                            p.objectReferenceValue = main;
+                            if (p.objectReferenceValue == main) return null;
+                        }
                         foreach (var candidate in AssetDatabase.LoadAllAssetsAtPath(assetPath))
                         {
                             if (candidate == null) continue;

@@ -102,6 +102,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/diet_meshes`, `world/diet_mips`, `world/shader_variants` | Before a build: generated meshes marked not readable, the scene's textures on Kaiser mipmaps, a shader's variants compiled as a build compiles them |
 | `world/test_build_start`, `world/test_build_status`, `world/upload_plan` | A local test build by the VRChat SDK, and what an upload would send. The upload itself is a menu item and has no endpoint |
 | `world/light_meshes`, `world/light_mesh_configure`, `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at` | Bakery light meshes: the scene's list, a renderer or a lit pane made one, its MLP Light, what lights a room, the probes' light at a point |
+| `world/foliage_build`, `world/foliage_sway`, `world/foliage_report` | The scene's growth from a generator's model: meshes with the four numbers the foliage shader reads, without the plants that nothing holds; the boxes against the wind; what the meshes carry |
 | `world/sky_apply`, `world/sky_bake`, `world/sky_state`, `world/reflection_probes_setup`, `world/reflection_anchors` | The sky on the scene with its fog, the reflection baked from the sky alone and whether it is stale; the reflection probes from a list of places, and which probe a renderer mirrors |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
@@ -132,7 +133,8 @@ One asset a tool, anywhere under `Assets`. Create it with **Assets > Create > OT
            "nearArea": { "x": -50, "y": -50, "width": 100, "height": 100 } } }
 ```
 
-An asset reference is written as the asset's path, a vector as an array (`[x, y, z]`), a layer mask as its number.
+An asset reference is written as the asset's path (a model file's path means the model, not one of its parts), a vector as an array
+(`[x, y, z]`), a layer mask as its number.
 An endpoint of a tool finds the only settings asset of its kind; with several, `settings` names the one to use.
 
 ## Atlas
@@ -814,6 +816,33 @@ scene's fog, and who is told the sky's brightness at the horizon.
   some objects: one that lies whole in a room's box, grown by the margin, mirrors that room's probe, and any other mirrors none.
 - Both probe endpoints take their list in the call, since a world's places come from its own layout; with `write: false` they change nothing
   and list what differs.
+
+## Foliage
+
+**OTT Labs > World Tools > Foliage**. The settings asset names the model a world's plant generator writes, the material of the leaves, the
+scene object the areas lie under and the folder of the meshes.
+
+- A model file holds uv1 as two numbers, and `OTT Labs/Foliage` reads four: sway in metres, phase, probe anchor, solid part. A missing
+  fourth reads as 1, which draws every leaf as a solid quad. So the scene does not show the model: **Build The Leaf Meshes**
+  (`world/foliage_build`) makes a mesh asset and a renderer an area from it, in world space, with uv0 and uv1 as (sway, phase, 0, solid).
+- What the model's meshes carry, one mesh an area: uv0 into the leaf sheet, uv1 the sway and the phase, uv2 the root's x and z, uv3 the
+  root's y and the kind; the kind plus `solidFrom` (16) marks a solid part such as bark. Normals and tangents are needed too.
+- **What holds a plant**: a plant of the `wallKinds` needs a collider within `wallReach` (0.12 m) of its root, one of the `groundKinds` a
+  collider on the ray from `groundAbove` over its root to `groundBelow` under it. A plant that nothing holds is left out with all its
+  triangles, and the answer counts them. A plant is judged once, by its root and kind; other kinds are not asked.
+- A mesh's box is wider than its vertices by `swayPad` on every side: the wind moves the leaves in the vertex shader, and a leaf outside
+  its box is culled while it is in view.
+- The renderers cast and receive shadows, blend reflection probes and take light probes only where no light volume lights them. They carry
+  no static flag but Occludee Static: an area the call makes gets it, and on an area that is there it is left as it is, since the
+  occlusion step takes it from a renderer too long to be culled by its box.
+- An area that is so already is not touched, a mesh is filled in place through its own calls, and an object under the root or a mesh in
+  the folder that no area names is removed. **Compare The Scene With The Model** (`write: false`) changes nothing and lists what differs.
+- **Check The Boxes Against The Wind** (`world/foliage_sway`): for each leaf mesh the largest sway weight times the material's
+  `windProperty`, `swayPeak` (what the shader's waves add up to at their peaks) and `strongestGain` (the weather's largest gain), against
+  the least margin of its box. The text begins with `ok` or `FAULT`: a check for a release gate.
+- **Say What The Meshes Carry** (`world/foliage_report`): triangles, how many numbers uv1 holds, the largest sway, anchor and solid mark,
+  the box, and the triangles in each tile of the leaf sheet (`sheetColumns` x `sheetRows`, the top row first), for when a picture and a
+  mesh disagree.
 
 ## Frame cost
 

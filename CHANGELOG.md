@@ -101,6 +101,12 @@
   what was baked), `world/reflection_probes_setup` (baked box probes from a list of places),
   `world/reflection_anchors` (which probe a renderer mirrors), the menu OTT Labs > World Tools > Sky And Reflections,
   and the sky settings asset.
+- **Foliage**: `world/foliage_build` (a mesh asset and a renderer an area from a plant generator's model, with uv1 as
+  the four numbers the foliage shader reads, the box wider than the vertices by the wind's sway, and without the
+  plants that no wall or ground holds), `world/foliage_sway` (the boxes against the strongest wind),
+  `world/foliage_report`, the menu OTT Labs > World Tools > Foliage, and the foliage settings asset.
+- **Settings**: an asset reference written as a model file's path is the model, not the first of its parts.
+- **Sky**: a bake saves the materials it tells the horizon to, and no other asset.
 - **Progress**: every endpoint that can take long shows the editor's progress bar while it runs, with what it is at
   and how far in the longest steps, and a Cancel button on the release gate and the false-cull scan.
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.
