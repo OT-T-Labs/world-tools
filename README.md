@@ -101,6 +101,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/combine_plan`, `world/combine_apply`, `world/combine_revert`, `world/combine_state`, `world/combine_inspect` | Static props merged by cells: what would merge, the merge, the way back, whether it is applied, and looks into it |
 | `world/diet_meshes`, `world/diet_mips`, `world/shader_variants` | Before a build: generated meshes marked not readable, the scene's textures on Kaiser mipmaps, a shader's variants compiled as a build compiles them |
 | `world/test_build_start`, `world/test_build_status`, `world/upload_plan` | A local test build by the VRChat SDK, and what an upload would send. The upload itself is a menu item and has no endpoint |
+| `world/light_meshes`, `world/light_mesh_configure`, `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at` | Bakery light meshes: the scene's list, a renderer or a lit pane made one, its MLP Light, what lights a room, the probes' light at a point |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -738,6 +739,31 @@ description, picture, capacity and tags; at every upload the AI usage disclosure
   and appends a line to the uploads' record (`uploadsFile`) however it ends.
 - What touches the VRChat SDK lies in an assembly of its own (`OttLabs.WorldTools.Sdk.Editor`), compiled where the Worlds SDK is 3.11.0-beta.3
   or newer. Elsewhere the three endpoints answer that it is missing, and every other tool works.
+
+## Light meshes
+
+A strip of light, a neon tube or a lit sign is a Bakery light mesh here: ONE renderer that holds only the emitting faces, a `Bakery/Light`
+material, a `BakeryLightMesh`, no lightmap group, and an MLP Light so that Magic Light Probes traces from the mesh itself. An emissive face on
+a lit material would enter the bake only through the bounce (noisy for thin strips), need lightmap space and be multiplied by the scene's
+emissive boost.
+
+- A world's builders call `OTTLabs.WorldTools.LightMeshes` for the light meshes they make: `Configure(object, colour, intensity,
+  materialIntensity)`, `ConfigurePane(object, colour, intensity, cutoff, picture)`, `LightMaterial(material, colour, intensity, force)`,
+  `InitMLP(object)`. `world/light_mesh_configure`, `world/light_mesh_pane` and `world/light_mesh_mlp` are the same steps for one object by
+  its path.
+- **Configure**: the lightmap group selector goes; the static flags are Contribute GI, Occludee, Batching and Reflection Probe; every
+  material goes to `Bakery/Light`, and what a lit shader left on it is cleared each time (Bakery exports emission for every material whose
+  keywords hold `_EMISSION`, so a stale keyword makes the mesh shine twice). The light's colour and intensity are written when the
+  `BakeryLightMesh` is made and kept afterwards, since they are tuned in the inspector; the samples are capped after every call
+  (`LightMeshes.MaxSamples`, 256; a new one gets `SamplesFar` 128 and `SamplesNear` 64).
+- **A pane** that shines by its own picture becomes the light it gives a bake: a light mesh with the picture as its texture, on the renderer
+  as it is. Its material is not touched and it is not made static, so it is no geometry of the bake and its glow counts once.
+- **The MLP Light** is built as Magic Light Probes' inspector builds it: the volume that contains the object, that volume's first collision
+  layer, Mesh, accurate trace, and trace points at the mesh's unique vertices, thinned. Without them the light is traced as one point at the
+  world's origin.
+- **List The Scene's Light Meshes** (`world/light_meshes {filter}`), `world/lights_in_box {box}` (point lights, light meshes and emissive
+  renderers in a room) and `world/light_probe_at {position, nearest}` are for looking.
+- Bakery and Magic Light Probes are reached by name: the package compiles without them, and a call says when one is missing.
 
 ## Frame cost
 

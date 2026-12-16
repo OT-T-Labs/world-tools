@@ -91,4 +91,8 @@
   `world/upload_plan` (what an upload would send, read-only), the menu item OTT Labs > World Tools > Build > Upload
   World... (the upload, which no endpoint starts), the build and upload settings asset, and the assembly
   `OttLabs.WorldTools.Sdk.Editor` for what touches the VRChat SDK (Worlds SDK 3.11.0-beta.3 or newer).
+- **Light meshes**: `OTTLabs.WorldTools.LightMeshes` for a world's builders (a renderer or a lit pane made a Bakery
+  light mesh with its Bakery/Light material and its MLP Light), `world/light_meshes`, `world/light_mesh_configure`,
+  `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at`, and the menu OTT Labs >
+  World Tools > Light Meshes.
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.
