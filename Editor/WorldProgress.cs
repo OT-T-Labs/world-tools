@@ -47,6 +47,7 @@ namespace OTTLabs.Editor.World
             ["world/occlusion_scan"] = ("False-cull scan", true),
             ["world/occlusion_inside"] = ("Occlusion: eyes inside solid architecture", false),
             ["world/occlusion_blockers"] = ("Occlusion: what stands between", false),
+            ["world/probes_setup"] = ("Probes: the groups' set-up", false),
             ["world/probes_prepare"] = ("Probes: solid proxies", false),
             ["world/probes_restore"] = ("Probes: removing the proxies", false),
             ["world/probes_clean"] = ("Probes: removing probes inside geometry", false),

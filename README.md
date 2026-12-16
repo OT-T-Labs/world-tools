@@ -75,6 +75,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/light_volumes_coverage` | Where the light volumes light alone: at a point, at a renderer's vertices |
 | `world/light_volumes_probes` | Light probes only on the renderers the volumes do not light alone |
 | `world/light_volumes_shaders` | Every shader in the scene and where its ambient light comes from; the ones that read no volume |
+| `world/probes_setup` | The Magic Light Probes groups from a list of places: made, placed, sized, handed their compute shaders, set to the settings' values |
 | `world/probes_prepare` | Before a light probe calculation: proxy colliders for the solids the calculation would not see |
 | `world/probes_restore` | After it: the proxies removed |
 | `world/probes_clean` | Remove the probes inside closed geometry, in closed shells and on light meshes |
@@ -434,6 +435,17 @@ probes, static pieces on other layers and objects whose collider is off are free
 inside them, and a lightmapper bakes those black. Its probes near surfaces, in corners and on edges are never
 checked against geometry at all.
 
+0. **Set Up The Probe Groups** (`world/probes_setup {volumes, lightMeshes}`): one group a place, made as the tool's manager window
+   makes it, standing in the middle of the place's box with its volume the box's size. Its spacing is the place's, corner probes stand
+   at `cornerSpacingShare` of it (no nearer than `cornerSpacingLeast`), its collision mask is the settings' `solidLayers`, and every
+   other value is one of the settings' `groupValues` (the tool's Simple workflow, probes in the free volume and near geometry). A group
+   made by code has never been drawn by the tool's inspector, which is what hands a group its compute shaders and its work folder:
+   the step hands them over from `toolFolder`, and clears the marks a calculation that died leaves in the scene, after which the tool
+   refuses the next one. A group the list does not name is removed, the tool's own root (`toolsRoot`) is tagged EditorOnly. The places
+   are `volumes` (`[{name, min, max, spacing}]`), or the `probeVolumes` of the settings' area file when each carries a name and a
+   spacing. `lightMeshes: true` gives every Bakery light mesh its trace points anew, which makes new objects at every call. A group
+   that is so already is not touched; `{write: false}` lists what differs. A group that is made anew starts with the tool's own
+   record of an uncalculated group.
 1. **Light Probes > Make Solid Proxies** (`world/probes_prepare`): a proxy collider for every opaque renderer the
    calculation would not see (the solids are those of the light volume refill: active, opaque, no light mesh,
    nothing tagged EditorOnly), under one root that is never saved with the scene. Nothing on the real objects

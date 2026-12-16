@@ -51,7 +51,7 @@ Using it is in `README.md`.
 | Rain exposure | `Editor/Exposure/`: `WorldExposureSettings` (the asset: the wet materials with their dry twins, the measure), `WorldExposure` (the things, the rays against the rain tool's blockers, the materials, the report), `WorldExposureModule` (the `world/exposure_*` endpoints and the menu) |
 | Wet mask | `Editor/WetMask/`: `WorldWetMaskSettings` (the asset, one a mask), `WorldWetMask` (the texels of the surfaces, the rain's height buffers, corners, moss sources, the combine, the comparison with a file, the probe), `WorldWetMaskNoise` (the noise in world space), `WorldWetMaskModule` (`world/wet_mask_bake`, `world/wet_mask_probe`, the menu) |
 | Frame cost | `Editor/FrameCost/`: `WorldFrameCost` (the timing of a view, the census of its frustum, the trial of LOD distances), `WorldFrameCostModule` (the `world/frame_*` endpoints and the menu). No settings: everything is an argument |
-| Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
+| Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesSetup` (the groups from a list of places: Magic Light Probes' manager, its group's fields and serialized values by name), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
 | Bake | `Editor/Bake/`: `WorldBakeSettings` (the asset: Bakery's values, the card's record, the world's own steps as pipeline steps in JSON, which of the tools' steps run), `WorldBake` (Bakery's two storages by name; the proof that a bake wrote its lightmaps; the chain's steps and their start through `pipeline/run`, which is the MCP server's own endpoint and is reached through its dispatcher `OTTLabsMCPHandlers.HandleParsed` by name: `McpToolClient` reaches modules only), `WorldBakeModule` (the `world/bake_*` endpoints and the menu) |
 | Lightmaps | `Editor/Lightmaps/`: `WorldLightmapSettings` (the asset: the folder of the group assets, the aims, the measures), `WorldLightmapBakery` (Bakery by name: the group asset, the selector, the project settings, its xatlas library bound to delegates), `WorldLightmapPacking` (a member's measure, both packers as Bakery runs them, the density along a texel's longer side), `WorldLightmapChecks` (shared texels, the texels of the next and of the last bake, the replay), `WorldLightmapGroups` (sizes, packers, assets, selectors), `WorldLightmapModule` (the `world/lightmap_*` endpoints and the menu) |
 | Occlusion | `Editor/Occlusion/`: `WorldOcclusionSettings` (the asset: the occluder rules, the openings, what is never culled, the area, Umbra's values, the record's path, the scan's measures), `WorldOcclusionStandIns` (an occluder's mesh without what lies in the openings: the clipping, the mesh asset, the EditorOnly object), `WorldOcclusion` (the flags, the area and the values; the fingerprint; the data the saved scene points at; the bake; the record), `WorldOcclusionProbe` (rays against the occluders as mesh colliders in a preview physics scene: eyes inside solids, blockers), `WorldOcclusionScan` (the scan through the MCP server's `audit/false_culls` and `render/shot`, reached through its dispatcher by name; the three confirming views; the record's tally), `WorldOcclusionModule` (the `world/occlusion_*` endpoints and the menu) |
@@ -314,6 +314,14 @@ The occludee flag belongs to the occlusion step, which takes it from a renderer 
 an area it makes and neither judges nor changes it on an area that is there, or the two steps would undo each other for ever. A plant is
 asked of the physics scene as it stands at the call: colliders that are switched off (merged props' sources) hold nothing. A test with
 `solidLayers` 0 is the bad input: every plant that needs a hold must go, and the triangles kept and dropped must add up to the model's.
+
+## Probe groups
+
+Magic Light Probes writes a group's work folder itself, with a backslash where the set-up writes a slash: the two strings are compared as
+folders, or the step and the tool would rewrite each other's for ever. A serialized object reference's instance number is another at
+every load: a test that hashes "every serialized value" leaves `m_FileID` and a text's letters out. A group made anew differs from one
+that was calculated in the tool's own record (its lists of what it found); the set-up neither writes nor judges that. `lightMeshes`
+makes every light mesh's trace points anew, so it is no part of a compare and is asked for by the caller.
 
 ## Mesh surgery
 

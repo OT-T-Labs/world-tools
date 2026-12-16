@@ -16,6 +16,7 @@ namespace OTTLabs.Editor.World
 
         private static readonly Dictionary<string, JObject> _annotations = new Dictionary<string, JObject>
         {
+            ["world/probes_setup"]   = Annotations("Set Up The Probe Groups", readOnly: false, destructive: false, idempotent: true, openWorld: false),
             ["world/probes_prepare"] = Annotations("Make Solid Proxies For The Probe Calculation", readOnly: false, destructive: false, idempotent: true, openWorld: false),
             ["world/probes_restore"] = Annotations("Remove The Solid Proxies", readOnly: false, destructive: false, idempotent: true, openWorld: false),
             ["world/probes_clean"]   = Annotations("Remove Probes Inside Geometry", readOnly: false, destructive: true, idempotent: true, openWorld: false),
@@ -24,7 +25,7 @@ namespace OTTLabs.Editor.World
         public IReadOnlyDictionary<string, JObject> Annotations => _annotations;
         public IReadOnlyDictionary<string, (string when, Func<JObject, bool> defers)> Deferring { get; } =
             new Dictionary<string, (string when, Func<JObject, bool> defers)>();
-        public IEnumerable<string> SceneWriters => new[] { "world/probes_clean" };
+        public IEnumerable<string> SceneWriters => new[] { "world/probes_setup", "world/probes_clean" };
 
         private static JObject Returns(JObject tool, string returns) { tool["returns"] = returns; return tool; }
 
@@ -37,6 +38,26 @@ namespace OTTLabs.Editor.World
 
         public IEnumerable<JObject> Tools()
         {
+            yield return Returns(T("world_probes_setup", "world/probes_setup",
+                "Make the scene's Magic Light Probes groups what a list of places says: one group a place, made as " +
+                "the tool's manager window makes it, standing in the middle of its box with its volume the box's " +
+                "size, its spacing the place's (corner probes at the settings' share of it), the settings' " +
+                "solidLayers as its collision mask and the settings' groupValues. A group made by code has never " +
+                "been drawn by the tool's inspector, which hands a group its compute shaders and its work folder: " +
+                "the step hands them over, and clears the marks a calculation that died leaves behind. A group that " +
+                "the list does not name is removed; the tool's own root is tagged EditorOnly. The places are " +
+                "volumes, or the entries of the settings' area file. lightMeshes: give every Bakery light mesh its " +
+                "trace points anew, which a calculation needs and which makes new objects at every call. A group " +
+                "that is so already is not touched; with write false nothing is changed and the answer lists what " +
+                "differs. The probes themselves are calculated by the tool.",
+                Schema(null, Props(new JObject
+                {
+                    ["volumes"]     = ArrAny("[{name, min: [x, y, z], max: [x, y, z], spacing}]: the places (default: the probeVolumes of the settings' area file)"),
+                    ["lightMeshes"] = Bool("Give every Bakery light mesh its trace points anew (default false)"),
+                    ["write"]       = Bool("Change the scene (default true)"),
+                }))),
+                "{written, identical, groups, changes[{group, differs[]}], removed[], toolsRootTagged, lightMeshesWithTracePoints, notOfThisVersion[], text}");
+
             yield return Returns(T("world_probes_prepare", "world/probes_prepare",
                 "Before a light probe calculation (Magic Light Probes): a proxy collider for every opaque renderer the " +
                 "calculation would not take for solid, so no probe is placed inside it. The calculation counts a " +
@@ -76,6 +97,7 @@ namespace OTTLabs.Editor.World
             if (settings == null) { result = MCPEnvelope.Error(error, McpReason.NotFound, false); return true; }
             switch (path)
             {
+                case "world/probes_setup": result = WorldProbesSetup.Setup(settings, p); break;
                 case "world/probes_prepare": result = WorldProbes.Prepare(settings); break;
                 case "world/probes_restore": result = WorldProbes.Restore(settings); break;
                 default:

@@ -114,6 +114,9 @@
   `world/hygiene_leftovers` (hidden root objects tools left behind), `world/hygiene_channels` (meshes that lack a
   channel their shader reads, by rules), the menu OTT Labs > World Tools > Scene Hygiene, and the scene hygiene
   settings asset.
+- **Light probes**: `world/probes_setup` (the Magic Light Probes groups from a list of places: made, placed, sized,
+  handed their compute shaders and work folder, set to the settings' `groupValues`; a compare first), and the
+  settings' `toolFolder`, `toolsRoot`, `cornerSpacingShare`, `cornerSpacingLeast` and `groupValues`.
 - **Settings**: an asset reference written as a model file's path is the model, not the first of its parts.
 - **Sky**: a bake saves the materials it tells the horizon to, and no other asset.
 - **Progress**: every endpoint that can take long shows the editor's progress bar while it runs, with what it is at
