@@ -56,7 +56,7 @@ namespace OTTLabs.Editor.World
                 "of furniture, in closed void shells, each counted by the solid it lies in, and the free-air voxels a plant's " +
                 "surfaces read, with how much darker than the air around the plant they are. Nothing is written.",
                 Schema(null, Props())),
-                "{solids, cavity, rooms, " + VolumeReturns + "}], skipped[], seconds}");
+                "{voxels, insideSolids, inCavities, seconds, solids, cavity, rooms, skipped[], " + VolumeReturns + "}]}");
 
             yield return Returns(T("world_light_volumes_refill", "world/light_volumes_refill",
                 "Refill those voxels: a voxel inside a solid takes the light of the air on the sides it is near, a voxel a " +
@@ -73,8 +73,8 @@ namespace OTTLabs.Editor.World
                     ["outdoorOnly"] = Bool("Write only the voxels read from outside; the rest of the stored refill stays (default false)"),
                     ["atlas"]       = Bool("Pack the atlas after writing (default true)"),
                 }))),
-                "{written, identical, solids, cavity, rooms, " + VolumeReturns + ", refill{fromTheirSides, fromNeighboursByPass[], left, segments, segmentsBlocked, " +
-                "readFromOutsideOnly, indoorSidesKeptOut}, hash, stored{voxelsThatDiffer, largestDifference, largest[{voxel[3], centre[3], kind, difference, lightStored, lightRefilled}]}, written[]?}], skipped[], seconds, atlas?}");
+                "{written, identical, atlas?, voxels, insideSolids, inCavities, voxelsThatDiffer, left, seconds, solids, cavity, rooms, skipped[], " + VolumeReturns + ", refill{fromTheirSides, fromNeighboursByPass[], left, segments, segmentsBlocked, " +
+                "readFromOutsideOnly, indoorSidesKeptOut}, hash, stored{voxelsThatDiffer, largestDifference, largest[{voxel[3], centre[3], kind, difference, lightStored, lightRefilled}]}, written[]?}]}");
 
             yield return Returns(T("world_light_volumes_voxel", "world/light_volumes_voxel",
                 "The voxel nearest to a world point, in every volume that holds the point: its stored light here and one " +

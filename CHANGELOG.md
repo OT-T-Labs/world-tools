@@ -59,4 +59,4 @@
   menu OTT Labs > World Tools > Bake, and the bake settings asset.
 - **Light volumes**: `world/light_volumes_setup` makes the set-up object and a volume a box from the settings'
   `volumes`; `world/light_volumes_atlas` takes `ifOlderThanLightmaps` and `check` and answers the state of the atlas
-  file.
+  file. The report's and the refill's answers begin with their sums over all volumes.

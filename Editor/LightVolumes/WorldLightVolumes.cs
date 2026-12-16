@@ -642,15 +642,8 @@ namespace OTTLabs.Editor.World
                 }
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
-            var result = new JObject
-            {
-                ["solids"] = owner.Count,
-                ["cavity"] = cavity,
-                ["rooms"] = rooms.Length,
-                ["volumes"] = volumes,
-                ["skipped"] = skipped,
-                ["seconds"] = Math.Round(watch.Elapsed.TotalSeconds, 1),
-            };
+            // The sums come first: a log that keeps only the head of an answer still says what happened.
+            var result = new JObject();
             if (refill)
             {
                 result["written"] = wrote;
@@ -658,6 +651,29 @@ namespace OTTLabs.Editor.World
                 // the editor's light volume globals follow a new atlas only after a domain reload
                 if (wrote && atlas) result["atlas"] = RegenerateAtlas();
             }
+            long sumVoxels = 0, sumInside = 0, sumHollow = 0, sumChanged = 0, sumLeft = 0;
+            foreach (JToken row in volumes)
+            {
+                sumVoxels += row["voxels"]?.Value<long>() ?? 0;
+                sumInside += row["insideSolids"]?.Value<long>() ?? 0;
+                sumHollow += row["inCavities"]?.Value<long>() ?? 0;
+                sumChanged += row["stored"]?["voxelsThatDiffer"]?.Value<long>() ?? 0;
+                sumLeft += row["refill"]?["left"]?.Value<long>() ?? 0;
+            }
+            result["voxels"] = sumVoxels;
+            result["insideSolids"] = sumInside;
+            result["inCavities"] = sumHollow;
+            if (refill)
+            {
+                result["voxelsThatDiffer"] = sumChanged;
+                result["left"] = sumLeft;
+            }
+            result["seconds"] = Math.Round(watch.Elapsed.TotalSeconds, 1);
+            result["solids"] = owner.Count;
+            result["cavity"] = cavity;
+            result["rooms"] = rooms.Length;
+            result["skipped"] = skipped;
+            result["volumes"] = volumes;
             return MCPJson.Ok(result);
         }
 

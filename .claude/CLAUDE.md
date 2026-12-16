@@ -198,6 +198,10 @@ static method, so each can be tried alone. A new step of the package goes into `
 bake needs it; a step that can run twice without harm is marked `idempotent`, so a domain reload in its middle
 issues it again. A step that waits for something a later editor tick writes (the light volume atlas) is a `poll`
 or a `wait_files`, never a call that blocks: the write happens on the main thread the call would hold.
+A pipeline keeps the first 1,500 characters of a step's answer: an endpoint the chain calls says its sums and its
+verdict first and its lists last.
+Two sets of renders compare only in the same editor state: after a scene is loaded the editor shows no reflection
+probe, right after a bake it shows the new ones. Load the saved scene before both sets.
 
 ## Assets written in a loop
 
