@@ -27,3 +27,8 @@
 - **Light volumes**: `world/light_volumes_report`, `world/light_volumes_refill`, `world/light_volumes_voxel`,
   `world/light_volumes_atlas`, the menu OTT Labs > World Tools > Light Volumes, and the light volume settings asset:
   the voxels inside solids, hollows and plants take the light of the air beside them.
+- **Light volumes**: `world/light_volumes_coverage` (where the volumes light alone), `world/light_volumes_probes`
+  (light probes only on the renderers the volumes do not light alone) and `world/light_volumes_shaders` (every
+  shader in the scene and where its ambient light comes from; a gate for the ones that read no volume), with their
+  menu items and the settings' `probePaths`, `ownLight` and `flatAmbient`. For editor scripts:
+  `OTTLabs.WorldTools.LightVolumeCoverage` (`Usage`, `Share`, `AtVertices`).

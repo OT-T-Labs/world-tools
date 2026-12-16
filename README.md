@@ -63,6 +63,9 @@ A world's own shaders may include the package's files by their path, for example
 | `world/light_volumes_refill` | Refill those voxels from the air beside them |
 | `world/light_volumes_voxel` | One voxel: its light, what its axes hit, where it would refill from |
 | `world/light_volumes_atlas` | Pack the light volume atlas again |
+| `world/light_volumes_coverage` | Where the light volumes light alone: at a point, at a renderer's vertices |
+| `world/light_volumes_probes` | Light probes only on the renderers the volumes do not light alone |
+| `world/light_volumes_shaders` | Every shader in the scene and where its ambient light comes from; the ones that read no volume |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -241,6 +244,45 @@ hollows, so compare in the state the refill was written in (a mesh combiner reve
 `world/light_volumes_report` counts the voxels by the solid they lie in; `world/light_volumes_voxel {x, y, z}`
 explains one voxel. The shaders in the editor follow a repacked atlas only after a domain reload.
 
+### Light probes only where the volumes do not reach
+
+The light volume shader code mixes a renderer's light probe sample in only outside every volume, and in the soft
+edge of a volume that no second volume covers (`LightProbesBlending`; with `SharpBounds` a lone volume's edge is the
+volume's own). A renderer whose every vertex the volumes light alone needs no probe sample: with its probes off it
+batches with its neighbours.
+
+- `world/light_volumes_coverage` answers that question: `{x, y, z}` for a point (the part of the probe sample in its
+  light, 0 where the volumes light it alone), `{path}` for a renderer (the same at up to 400 of its vertices, the
+  probe setting it needs and the one it has).
+- **Light Volumes > Light Probes Only Where Needed** (`world/light_volumes_probes`) sets it on the active scene:
+  every mesh renderer without a lightmap that ships. Under the settings' `probePaths` the setting is the tool's
+  alone (off or on, whatever it was): name the groups whose renderers a tool places, so one that moved out of a
+  volume gets its probes back. Elsewhere it only switches off renderers that read probes; what a builder switched
+  off on purpose stays off. On a prefab instance the value is recorded as an override, and an override that says
+  what the prefab says is dropped. `{write: false}` changes nothing and lists what would change.
+- A builder that makes renderers asks while it builds:
+  `renderer.lightProbeUsage = OTTLabs.WorldTools.LightVolumeCoverage.Usage(renderer);` (`Share(point)`,
+  `Share(bounds)` and `AtVertices(renderer)` give the numbers). It reads the set-up of the active scene again when
+  its last read is older than five seconds; a pass over many renderers calls `Read()` first.
+
+### Shaders that read no volume
+
+**Light Volumes > Shaders That Read No Volume** (`world/light_volumes_shaders`) lists every shader on a renderer of
+the loaded scenes that ships, with its uses on lightmapped renderers, on renderers with probes and on renderers
+with their probes off, and where its ambient light comes from:
+
+| `light` | Means |
+|---|---|
+| `volumes` | The shader includes `LightVolumes.cginc`, itself or through an include |
+| `own` | The settings' `ownLight` name it: it glows or has a set colour, a volume has nothing to give it |
+| `lightmap` | Every renderer it is on has a lightmap, or takes one at the next bake |
+| `flat ambient` | The settings' `flatAmbient` name it, and it is on renderers with their probes off only |
+| `none` | A finding: it is lit by one light probe a renderer, or by the flat ambient colour |
+
+`clean` is false with a shader of the last kind (`withoutLightVolumes`) or with a material whose `_LightVolumes`
+switch is off (`switchedOffOn`). Use it as a gate before a build. A new shader that glows by itself goes into
+`ownLight` with its reason; anything else that fails gets the volumes.
+
 ## From a world's own editor scripts
 
 ```csharp
@@ -251,6 +293,9 @@ bool ok = OTTLabs.WorldTools.WorldTools.Succeeded(answer);
 `Call` takes any endpoint's path and a JSON body and returns the JSON answer:
 `{"success": true, "result": ...}` or `{"success": false, "error": "..."}`. The assembly it lives in has no
 dependencies, so a script that calls it compiles in any project with the package.
+
+What a builder asks for every renderer it makes is typed, in the same assembly:
+`OTTLabs.WorldTools.LightVolumeCoverage` (above, under Light volumes).
 
 ## The Overview window
 

@@ -4,8 +4,9 @@ using UnityEngine;
 namespace OTTLabs.Editor.World
 {
     /// <summary>
-    /// What the light volume tools need to know of one world: how the voxels inside solids and plants are refilled, and
-    /// which parts of the world are rooms. One asset a world, anywhere under Assets.
+    /// What the light volume tools need to know of one world: how the voxels inside solids and plants are refilled,
+    /// which parts of the world are rooms, whose light probe setting the tool owns, and which shaders need no volume.
+    /// One asset a world, anywhere under Assets.
     /// </summary>
     [CreateAssetMenu(menuName = "OTT Labs/World Tools/Light Volumes Settings", fileName = "World Light Volumes", order = 2003)]
     public sealed class WorldLightVolumesSettings : ScriptableObject
@@ -44,5 +45,24 @@ namespace OTTLabs.Editor.World
 
         [Tooltip("Names of root objects whose renderers are no solids")]
         public string[] skipRoots = new string[0];
+
+        /// <summary>A shader whose colour is its own, and why.</summary>
+        [Serializable]
+        public struct OwnLight
+        {
+            public string shader;
+            public string why;
+        }
+
+        [Header("Light probes")]
+        [Tooltip("Hierarchy paths under which a renderer's light probe setting is this tool's alone: off where the volumes light all of it, on elsewhere, whatever it was. Outside them the tool only switches off renderers that read probes: what a builder switched off stays off.")]
+        public string[] probePaths = new string[0];
+
+        [Header("Shaders")]
+        [Tooltip("Shaders that take no ambient light from the scene: their colour is their own (a glow, a set colour, a reflection). The shader check passes them.")]
+        public OwnLight[] ownLight = new OwnLight[0];
+
+        [Tooltip("Shaders that read no light volume and are meant to show the flat ambient colour on renderers whose probes are off")]
+        public string[] flatAmbient = new string[0];
     }
 }

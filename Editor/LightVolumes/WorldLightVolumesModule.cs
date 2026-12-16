@@ -20,12 +20,15 @@ namespace OTTLabs.Editor.World
             ["world/light_volumes_refill"] = Annotations("Refill Light Volume Voxels", readOnly: false, destructive: true, idempotent: true, openWorld: false),
             ["world/light_volumes_voxel"]  = Annotations("Light Volume Voxel At A Point", readOnly: true, destructive: false, idempotent: true, openWorld: false),
             ["world/light_volumes_atlas"]  = Annotations("Pack The Light Volume Atlas", readOnly: false, destructive: true, idempotent: true, openWorld: false),
+            ["world/light_volumes_coverage"] = Annotations("Where The Light Volumes Light Alone", readOnly: true, destructive: false, idempotent: true, openWorld: false),
+            ["world/light_volumes_probes"]   = Annotations("Light Probes Only Where Needed", readOnly: false, destructive: false, idempotent: true, openWorld: false),
+            ["world/light_volumes_shaders"]  = Annotations("Shaders That Read No Light Volume", readOnly: true, destructive: false, idempotent: true, openWorld: false),
         };
 
         public IReadOnlyDictionary<string, JObject> Annotations => _annotations;
         public IReadOnlyDictionary<string, (string when, Func<JObject, bool> defers)> Deferring { get; } =
             new Dictionary<string, (string when, Func<JObject, bool> defers)>();
-        public IEnumerable<string> SceneWriters => new string[0];
+        public IEnumerable<string> SceneWriters => new[] { "world/light_volumes_probes" };
 
         private static JObject Returns(JObject tool, string returns) { tool["returns"] = returns; return tool; }
 
@@ -85,6 +88,46 @@ namespace OTTLabs.Editor.World
                 "ticks later.",
                 Schema(null, new JObject())),
                 "{atlas}");
+
+            yield return Returns(T("world_light_volumes_coverage", "world/light_volumes_coverage",
+                "Where the light volumes of the active scene light alone, as their shader code decides it: a light probe " +
+                "sample is mixed in only outside every volume, or in the soft edge of a volume that no second volume " +
+                "covers. Without arguments: the volumes and the set-up's two switches. With x, y and z: the part of the " +
+                "probe sample in the light at that point (0: the volumes alone). With path: the same at a renderer's " +
+                "vertices, the probe setting it needs and the one it has.",
+                Schema(null, new JObject
+                {
+                    ["x"] = Num("World x of a point"), ["y"] = Num("World y"), ["z"] = Num("World z"),
+                    ["path"] = Str("Hierarchy path of a renderer"),
+                })),
+                "{volumes, lightProbesBlending, sharpBounds, point{at[3], probeShare}?, renderer{path, lightmapped, points, meshRead, meanProbeShare, maxProbeShare, needs, has}?}");
+
+            yield return Returns(T("world_light_volumes_probes", "world/light_volumes_probes",
+                "Light probes only where the light volumes do not light a renderer alone. Every mesh renderer of the " +
+                "active scene without a lightmap that ships: under the settings' probePaths its probes go off where the " +
+                "volumes light all its vertices and on elsewhere, whatever they were; outside those paths only a " +
+                "renderer that reads probes is switched off (what a builder switched off stays off). On a prefab " +
+                "instance the value is recorded as an override, and an override that says what the prefab says is " +
+                "dropped. Run it after renderers were placed or volumes moved. With write false nothing is changed: the " +
+                "answer says what would be.",
+                Schema(null, new JObject
+                {
+                    ["settings"] = Str("Path of the light volume settings asset (default: the only one in the project)"),
+                    ["write"]    = Bool("Change the renderers (default true)"),
+                })),
+                "{written, identical, volumes, lightProbesBlending, sharpBounds, litByTheVolumesAlone, withProbes, changed, overridesDropped, sceneChanged, " +
+                "changes[{path, has, needs}] (the first 60), withProbesList[] (the first 60)}");
+
+            yield return Returns(T("world_light_volumes_shaders", "world/light_volumes_shaders",
+                "Every shader on a renderer of the loaded scenes that ships (nothing under an object tagged EditorOnly), " +
+                "with the count of its uses on lightmapped renderers, on renderers with probes and on renderers with " +
+                "their probes off, and where its ambient light comes from: volumes (it includes the VRC Light Volumes, " +
+                "itself or through an include), own (the settings' ownLight: a glow, a set colour), lightmap (every " +
+                "renderer it is on has one), flat ambient (the settings' flatAmbient, on renderers with their probes off " +
+                "only), or none. None is a finding: such a shader is lit by one light probe a renderer, or by the flat " +
+                "ambient colour. So is a material whose _LightVolumes switch is off. Nothing is written.",
+                Schema(null, new JObject { ["settings"] = Str("Path of the light volume settings asset (default: the only one in the project)") })),
+                "{clean, shaders, withoutLightVolumes[], switchedOffOn[] (materials), list[{shader, lightmapped, withProbes, probesOff, light, why?, example?}]}");
         }
 
         public bool TryHandle(string path, JObject p, out string result)
@@ -95,8 +138,23 @@ namespace OTTLabs.Editor.World
                 result = MCPJson.Ok(new JObject { ["atlas"] = WorldLightVolumes.RegenerateAtlas() });
                 return true;
             }
+            if (path == "world/light_volumes_coverage")
+            {
+                result = WorldLightVolumesProbes.Coverage(p);
+                return true;
+            }
             var settings = WorldToolsSettings.Find<WorldLightVolumesSettings>(p, out string error);
             if (settings == null) { result = MCPEnvelope.Error(error, McpReason.NotFound, false); return true; }
+            if (path == "world/light_volumes_probes")
+            {
+                result = WorldLightVolumesProbes.Probes(settings, p["write"]?.Value<bool>() ?? true);
+                return true;
+            }
+            if (path == "world/light_volumes_shaders")
+            {
+                result = WorldLightVolumesShaders.Run(settings);
+                return true;
+            }
             float cavity = p["cavity"]?.Value<float>() ?? settings.cavity;
             bool foliage = p["foliage"]?.Value<bool>() ?? settings.foliage;
             switch (path)
@@ -130,6 +188,15 @@ namespace OTTLabs.Editor.World
 
         [MenuItem(Menu + "Pack The Atlas", false, 23)]
         private static void AtlasMenu() => Run("world/light_volumes_atlas", new JObject());
+
+        [MenuItem(Menu + "Compare The Light Probe Settings", false, 30)]
+        private static void ProbesCompareMenu() => Run("world/light_volumes_probes", new JObject { ["write"] = false });
+
+        [MenuItem(Menu + "Light Probes Only Where Needed", false, 31)]
+        private static void ProbesMenu() => Run("world/light_volumes_probes", new JObject());
+
+        [MenuItem(Menu + "Shaders That Read No Volume", false, 32)]
+        private static void ShadersMenu() => Run("world/light_volumes_shaders", new JObject());
 
         [MenuItem(Menu + "Select Settings", false, 40)]
         private static void SelectMenu()

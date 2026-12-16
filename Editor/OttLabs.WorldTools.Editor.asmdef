@@ -1,7 +1,8 @@
 {
   "name": "OttLabs.WorldTools.Editor",
   "references": [
-    "OttLabs.EditorCore"
+    "OttLabs.EditorCore",
+    "OttLabs.WorldTools.Api.Editor"
   ],
   "includePlatforms": [
     "Editor"

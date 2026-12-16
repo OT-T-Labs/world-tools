@@ -36,13 +36,13 @@ Using it is in `README.md`.
 | Package facts | `Editor/WorldToolsPackage.cs`: paths, the installed stacks, the shader file lists |
 | Shader report | `Editor/WorldToolsShaders.cs`: what `world/shaders` answers |
 | Settings | `Editor/WorldToolsSettings.cs`: the tool-to-settings-type table, finding the asset a call means, any settings asset as JSON and back (serialized properties; an asset reference is its path) |
-| For world scripts | `Editor/Api/` (assembly `OttLabs.WorldTools.Api.Editor`, no references, auto-referenced): `OTTLabs.WorldTools.WorldTools.Call`; it finds `Editor/WorldToolsBridge.cs` by name |
+| For world scripts | `Editor/Api/` (assembly `OttLabs.WorldTools.Api.Editor`, no references, auto-referenced): `OTTLabs.WorldTools.WorldTools.Call`; it finds `Editor/WorldToolsBridge.cs` by name. Also what a world's builders call for every renderer, typed: `LightVolumeCoverage` (the tools' assembly references this one and uses the same class) |
 | Window | `Editor/WorldToolsWindow.cs`: OTT Labs > World Tools > Overview |
 | Rain | `Editor/Rain/`: `WorldRainSettings` (the asset), `WorldRain` (blockers, stop maps, tile mesh, probe), `WorldRainModule` (the `world/rain_*` endpoints and the menu) |
 | Vertex AO | `Editor/VertexAO/`: `WorldVertexAOSettings` (the asset), `WorldVertexAO` (scope, targets, casters, records, the entry points), `WorldVertexAOBake` (rays, refinement, the mesh of a job), `WorldVertexAOWrite` (what a bake writes, and a bake against what is applied), `WorldVertexAOModule` (the `world/vertex_ao_*` endpoints and the menu) |
 | Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset` |
 | Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
-| Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
+| Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light (the probe tool will use the same rule) |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -124,6 +124,16 @@ Using it is in `README.md`.
   `ProbeSides.IsInside` answers (boxes to list in `indoors`). Two things its tool does after writing that the
   package's does not: `PostBake.StampVolumes()` (its post-bake record) and `LightVolumesBuilder.RegenerateAtlas()`
   (the package asks the setup component to pack the atlas).
+  Its other light volume tools: `LightingAudit.ProbeLit` lists the renderers lit by probes with their shaders (the
+  package's `world/light_volumes_shaders` judges the same set and `world/light_volumes_probes` switches off what the
+  volumes light alone; that world has no coverage tool, its builders set the probes by hand, so `probePaths`,
+  `ownLight` and `flatAmbient` for its settings asset come from a first run of the two endpoints there, with
+  `write: false`). Not in the package yet: `LightVolumeMaterials.Convert` (every probe-lit renderer on Bakery/Standard
+  or Unity's Standard gets a copy of its material on `OTT Labs/Standard LV`) and `LightVolumesBuilder.Build` (the
+  set-up of the volumes from a list of boxes, which OTT City Streets has in its `CityLighting.Volumes`). VRC Light
+  Volumes finds one set-up an editor session and collects every volume of every loaded scene, so a set-up made from
+  nothing cannot be tried in a scratch scene beside a world's: that endpoint needs a project or a scene of its own
+  to be checked in.
 
 ## When you add or change an endpoint
 
