@@ -32,6 +32,7 @@ namespace OTTLabs.Editor.World
             ["combine"] = typeof(WorldCombineSettings),
             ["diet"] = typeof(WorldDietSettings),
             ["build"] = typeof(WorldBuildSettings),
+            ["sky"] = typeof(WorldSkySettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>

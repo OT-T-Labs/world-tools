@@ -102,6 +102,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/diet_meshes`, `world/diet_mips`, `world/shader_variants` | Before a build: generated meshes marked not readable, the scene's textures on Kaiser mipmaps, a shader's variants compiled as a build compiles them |
 | `world/test_build_start`, `world/test_build_status`, `world/upload_plan` | A local test build by the VRChat SDK, and what an upload would send. The upload itself is a menu item and has no endpoint |
 | `world/light_meshes`, `world/light_mesh_configure`, `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at` | Bakery light meshes: the scene's list, a renderer or a lit pane made one, its MLP Light, what lights a room, the probes' light at a point |
+| `world/sky_apply`, `world/sky_bake`, `world/sky_state`, `world/reflection_probes_setup`, `world/reflection_anchors` | The sky on the scene with its fog, the reflection baked from the sky alone and whether it is stale; the reflection probes from a list of places, and which probe a renderer mirrors |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -112,7 +113,7 @@ A step that takes longer than a moment blocks the editor, so it shows the editor
 appears when the endpoint is called, from a menu or from a script alike, and goes when the call ends, however it ends. The longest steps
 say what they are at and how far: the release gate (each check and audit), the occlusion bake (its stages), the false-cull scan (the poses
 of the slice, each view it confirms), the never-seen scan (the spots), the static combine (the cells), the diet steps (each mesh, texture
-and shader pass) and the vertex AO bake. The others show their name, and the editor adds how long it has been busy. A tool that calls
+and shader pass), the sky's bake (its stages) and the vertex AO bake. The others show their name, and the editor adds how long it has been busy. A tool that calls
 another shows in the same bar.
 
 The release gate and the false-cull scan only read, so their bar has a **Cancel** button: the step stops at its next piece and answers with
@@ -777,6 +778,42 @@ emissive boost.
 - **List The Scene's Light Meshes** (`world/light_meshes {filter}`), `world/lights_in_box {box}` (point lights, light meshes and emissive
   renderers in a room) and `world/light_probe_at {position, nearest}` are for looking.
 - Bakery and Magic Light Probes are reached by name: the package compiles without them, and a call says when one is missing.
+
+## Sky and reflections
+
+**OTT Labs > World Tools > Sky And Reflections**. The settings asset names the sky material, the cubemap its reflection is baked into, the
+scene's fog, and who is told the sky's brightness at the horizon.
+
+- **Put The Sky On The Scene** (`world/sky_apply`): the skybox material, the fog (exponential squared, `fogDensity`, the colour of the sky
+  material's `hazeProperty` times `fogOfHaze`), the main camera clearing to the skybox, and the sky's cubemap as the scene's custom
+  reflection at intensity 1. The reflection is baked first when it is missing or stale. A scene that is so already is not touched.
+  **Compare The Scene With The Sky Settings** (`write: false`) changes nothing and lists what differs.
+- **Bake The Sky's Reflection** (`world/sky_bake {size, to}`): six faces from `eyeHeight` over the origin with nothing but the skybox drawn,
+  into a half-float cubemap with mipmaps. The settings' `bakeGlobals` are shader globals held at a value meanwhile and set to 0 after, for a
+  sky without what moves (a flash, a cloud time that stands still). `Camera.RenderToCubemap` leaves display-encoded numbers in such a cubemap
+  while a reflection is read as linear light: with `storedEncoded` on, the bake converts them. Measure before turning it off: the top
+  face's mean against the sky's colour straight up.
+- The cubemap asset is made anew at every bake, never written in place: a cubemap in use as the scene's reflection would leave every metal
+  black until the scene is loaded again. The asset keeps its GUID, and `world/sky_apply` puts the new object on the scene.
+- **The horizon**: the mean luminance of the four side faces goes to `horizonProperty` of the settings' `horizonMaterials` and to
+  `horizonFile`, so that what fades into the sky (towers in haze) fades into what is behind it. A bake `to` another asset path is a trial
+  and tells nobody.
+- **Stale**: a bake leaves a hash of what it read in the cubemap's meta file: the sky material with every value, and the size, the eye
+  height, `storedEncoded` and the globals of the settings. The cubemap is stale when they are no longer what was baked. A cubemap without
+  that record goes by the two files' times, which a checkout can turn round. **Say What The Reflection Holds** (`world/sky_state {of}`)
+  answers how it was judged, each face's mean colour, the horizon, a hash of every pixel, what the horizon's readers hold and the scene's
+  reflection texture.
+- `world/reflection_probes_setup {holder, probes, indoor, outdoor, nearClip, write}` makes the scene's reflection probes what a list says:
+  one a place, standing at `position` and projecting by the box `min` to `max`, baked, HDR, clearing to the skybox. A probe of a room
+  outweighs one outdoors (importance 2 against 1) and blends over less (0.5 m against 1.5 m). A probe under the holder that the list does
+  not name is removed. The probes are baked with the scene's lighting.
+- `world/reflection_anchors {holder, set, byBox, write}` says which probe a renderer mirrors where Unity's own choice is wrong. Unity gives
+  a renderer the probe its bounds meet best, one a renderer: a mesh that runs through several places would mirror one room everywhere.
+  `set` names renderers one by one: with a `probe` the renderer mirrors that probe alone, with null it mirrors none (the scene's own
+  reflection) or, with `otherwise: "BlendProbes"`, what its bounds meet. `byBox {under, rooms, margin}` takes every mesh renderer under
+  some objects: one that lies whole in a room's box, grown by the margin, mirrors that room's probe, and any other mirrors none.
+- Both probe endpoints take their list in the call, since a world's places come from its own layout; with `write: false` they change nothing
+  and list what differs.
 
 ## Frame cost
 

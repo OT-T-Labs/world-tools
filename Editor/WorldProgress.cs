@@ -64,6 +64,11 @@ namespace OTTLabs.Editor.World
             ["world/vertex_ao_stats"] = ("Vertex AO: a renderer or a place", false),
             ["world/wet_mask_bake"] = ("Wet mask: baking from the scene", false),
             ["world/upload_plan"] = ("Upload plan", false),
+            ["world/sky_apply"] = ("Sky: on the scene", false),
+            ["world/sky_bake"] = ("Sky: baking its reflection", false),
+            ["world/sky_state"] = ("Sky: what its reflection holds", false),
+            ["world/reflection_probes_setup"] = ("Reflection probes: the set-up", false),
+            ["world/reflection_anchors"] = ("Reflection probes: which one a renderer mirrors", false),
         };
 
         private const string OpenKey = "OttLabs.WorldTools.ProgressOpen";

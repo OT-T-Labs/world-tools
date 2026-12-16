@@ -95,6 +95,12 @@
   light mesh with its Bakery/Light material and its MLP Light), `world/light_meshes`, `world/light_mesh_configure`,
   `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at`, and the menu OTT Labs >
   World Tools > Light Meshes.
+- **Sky and reflections**: `world/sky_apply` (the skybox, the fog in the sky's haze colour, the sky's cubemap as the
+  scene's reflection), `world/sky_bake` (the sky alone into a cubemap in linear light; the horizon's brightness told to
+  the materials that fade into it), `world/sky_state` (what the cubemap holds, and whether it is stale by a record of
+  what was baked), `world/reflection_probes_setup` (baked box probes from a list of places),
+  `world/reflection_anchors` (which probe a renderer mirrors), the menu OTT Labs > World Tools > Sky And Reflections,
+  and the sky settings asset.
 - **Progress**: every endpoint that can take long shows the editor's progress bar while it runs, with what it is at
   and how far in the longest steps, and a Cancel button on the release gate and the false-cull scan.
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.
