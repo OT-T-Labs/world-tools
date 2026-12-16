@@ -49,3 +49,7 @@
   storm, fog, traffic, lightning with a flash that cannot strobe, thunder; listeners get `_OnWeather`, `_OnTraffic`
   and `_OnThunder`), `world/weather_driver`, the menu OTT Labs > World Tools > Weather Driver, and the weather
   settings asset. The package depends on the VRChat Worlds SDK.
+- **Lightmaps**: `world/lightmap_groups` (Bakery lightmap groups sized from their surface and their aim, the packer
+  chosen by a prediction of both of Bakery's packers), `world/lightmap_overlaps` (lightmap texels two charts of a
+  renderer share), `world/lightmap_texels` (texels near square and dense enough, predicted and baked),
+  `world/lightmap_replay`, the menu OTT Labs > World Tools > Lightmaps, and the lightmap settings asset.

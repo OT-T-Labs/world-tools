@@ -52,6 +52,7 @@ Using it is in `README.md`.
 | Wet mask | `Editor/WetMask/`: `WorldWetMaskSettings` (the asset, one a mask), `WorldWetMask` (the texels of the surfaces, the rain's height buffers, corners, moss sources, the combine, the comparison with a file, the probe), `WorldWetMaskNoise` (the noise in world space), `WorldWetMaskModule` (`world/wet_mask_bake`, `world/wet_mask_probe`, the menu) |
 | Frame cost | `Editor/FrameCost/`: `WorldFrameCost` (the timing of a view, the census of its frustum, the trial of LOD distances), `WorldFrameCostModule` (the `world/frame_*` endpoints and the menu). No settings: everything is an argument |
 | Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
+| Lightmaps | `Editor/Lightmaps/`: `WorldLightmapSettings` (the asset: the folder of the group assets, the aims, the measures), `WorldLightmapBakery` (Bakery by name: the group asset, the selector, the project settings, its xatlas library bound to delegates), `WorldLightmapPacking` (a member's measure, both packers as Bakery runs them, the density along a texel's longer side), `WorldLightmapChecks` (shared texels, the texels of the next and of the last bake, the replay), `WorldLightmapGroups` (sizes, packers, assets, selectors), `WorldLightmapModule` (the `world/lightmap_*` endpoints and the menu) |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -168,10 +169,23 @@ Using it is in `README.md`.
   weight). Not in the package yet: its splash floor mask (`BakeSplashMask`: top-down, where rain reaches the
   balcony floor, bound to the splash materials), `MossSpots`, and its other wet tools (`WetMetal.cs`, `WetMoss.cs`,
   `WetFacadeLean.cs`, `WearMaskBaker.cs`, `WearBake.cs`).
+  Its lightmap groups are made by hand through `Assets/Cyrus/Editor/LmGroupTools.cs`: `Create` copies a template
+  group and gives it a name and a size, `Assign` points the renderers under some paths at it, `SetResolution` and
+  `SetScale` tune one group or renderer. The package's `world/lightmap_groups` takes the same as `{name, members,
+  size, packing}`; a member there is one renderer, so the paths' children are listed by the caller. Its groups keep
+  Bakery's Auto packer: a first `world/lightmap_texels` there says which of them xatlas stretches. Not in the
+  package: `ForgetPaddingAdjustment` (a model that ships its own lightmap UVs leaves Bakery's padding records) and
+  `RestoreModelChild`.
   Its weather is driven by its terminal (`TerminalApplication.sbn`, regions Rain, Weather and Storm), with the
   same globals, values, fades and strike timing as the package's driver. When it moves, the terminal calls the
   driver's `_SetRain`, `_SetStorm`, `_SetFog` and `_SetTraffic` and its ambience becomes a listener; the driver's
   `setQualityGlobals` is off there, since its terminal sets `_UdonDepthOff` and `_UdonQuality` by its quality modes.
+
+## Assets written in a loop
+
+`AssetDatabase.CreateAsset` reads other assets back from their files: an asset changed in memory and only marked
+dirty loses the change when the next asset of the loop is created. A new asset takes its values before
+`CreateAsset`; a changed one is saved at once (`AssetDatabase.SaveAssetIfDirty`), as `world/lightmap_groups` does.
 
 ## When you add or change an endpoint
 

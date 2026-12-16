@@ -77,6 +77,10 @@ A world's own shaders may include the package's files by their path, for example
 | `world/probes_prepare` | Before a light probe calculation: proxy colliders for the solids the calculation would not see |
 | `world/probes_restore` | After it: the proxies removed |
 | `world/probes_clean` | Remove the probes inside closed geometry, in closed shells and on light meshes |
+| `world/lightmap_groups` | Size the Bakery lightmap groups, choose their packer, write their assets and selectors |
+| `world/lightmap_overlaps` | Before a bake: the renderers whose lightmap UVs put two charts on the same texels |
+| `world/lightmap_texels` | Lightmap texels near square and dense enough, as the next bake packs them or as the last one did |
+| `world/lightmap_replay` | Both of Bakery's atlas packers run on some renderers, beside what the last bake gave them |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -400,6 +404,37 @@ checked against geometry at all.
 The settings name the group (a part of its name), the boxes probes are calculated in (`area`, or a JSON file
 `{probeVolumes: [{min, max}]}`), the calculation's layer mask, the closed shells and the radius round a light mesh.
 Solids count in the box round those boxes and the group's probes, `margin` metres wider on every side.
+
+## Lightmaps
+
+Bakery lightmap groups whose texels come out square and as dense as each group needs, and two checks that run
+before a bake instead of being found on a wall after it. Bakery is reached by name; the package compiles without it.
+
+- `world/lightmap_groups {groups: [{name, members}]}`: for every group an asset in the settings' folder and a
+  selector on every member (a hierarchy path or a renderer's instance id). One object keeps its own lightmap UVs,
+  at the smallest size whose texels reach the group's aim. Several are packed, at the smallest size that reaches
+  the aim when `packedShare` of the lightmap holds surface, by Bakery's own packer unless xatlas gives finer texels
+  in their coarser direction by `xatlasGain`. Both packers are predicted as Bakery runs them. The packer is always
+  set and never left to Auto: xatlas stretches the packed atlas onto the square, one factor an axis, so a group
+  whose atlas is not square gets stretched texels. A group may give `size` and `packing` itself. Whether a renderer
+  takes a lightmap at all is set before the call; nothing else on it is changed. Without `groups`, **Lightmaps >
+  Size The Scene's Groups Again** sizes the groups the scene's selectors give, each on the asset it has. `prune`
+  deletes the group assets of the folder that the call does not name; `write: false` changes nothing.
+- **Check: Texels Two Places Share** (`world/lightmap_overlaps`): every lightmapped renderer is rasterised at its
+  lightmap's own size, a renderer the next bake lightmaps for the first time on its whole UV square, and the texels
+  two of its charts both cover are counted; the answer names the pairs of charts by their place in the world. Where
+  two charts share texels the bake writes one light for both. Overlaps between renderers are the packer's to avoid.
+- **Check: Texels Of The Next Bake / Of The Last Bake** (`world/lightmap_texels`, `baked`): for every member of
+  every group, the texels a metre along a texel's longer side and how much taller than wide a texel is, predicted
+  and baked. A fault is a texel longer one way than `squareWithin`, or a member below `densityShare` of its group's
+  aim. Bakery's own packer stretches too, when an object is longer than the square: give such an object a group of
+  its own.
+- `world/lightmap_replay {paths, size}`: both packers on the lightmapped renderers under some objects, beside the
+  scale and offset of the last bake: how the prediction is checked against a bake.
+
+The settings name the folder of the group assets, the prefix of their names, the texels a metre each group aims at,
+and the measures above. While another scene is the active one the editor shows no lightmap of the world, and every
+member counts as not baked.
 
 ## Frame cost
 
