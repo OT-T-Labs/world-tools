@@ -64,6 +64,7 @@ Using it is in `README.md`.
 | Light meshes | `Editor/Api/LightMeshes.cs` (public, in the API assembly, for a world's builders: the light material, a renderer or a pane made a light mesh, the MLP Light, the reports; Bakery's and Magic Light Probes' types and fields by name), `Editor/LightMeshes/WorldLightMeshModule.cs` (the endpoints and the menu) |
 | Sky and reflections | `Editor/Sky/`: `WorldSkySettings` (the asset: the sky material, the cubemap, what is held while it bakes, the fog, the horizon's readers), `WorldSky` (the sky on the scene, the bake of the sky alone, the record of what a bake read, the state), `WorldReflectionProbes` (baked box probes from a list of places; which probe a renderer mirrors), `WorldSkyModule` (the `world/sky_*` and `world/reflection_*` endpoints and the menu) |
 | Foliage | `Editor/Foliage/`: `WorldFoliageSettings` (the asset: the model, the material, the root, the mesh folder, what holds a plant, the wind, the leaf sheet), `WorldFoliage` (an area's mesh from the model's, the plants that nothing holds, the scene's objects, the boxes against the wind, the report), `WorldFoliageModule` (the `world/foliage_*` endpoints and the menu) |
+| Mesh surgery | `Editor/Surgery/`: `WorldSurgerySettings` (the asset: the folder of the meshes, the split's margin), `WorldSurgery` (a mesh's channels in their forms; the cut along a box's faces, piece by piece; the way back; the subset of a mesh; the split with Bakery's storage rows by name; the proof), `WorldSurgeryModule` (the `world/mesh_*` endpoints and the menu, which reads boxes from the selection) |
 | Progress | `Editor/WorldProgress.cs`: the bar of a long step, its scopes, the table of the long endpoints, Cancel |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -242,6 +243,13 @@ Using it is in `README.md`.
   from every visible renderer. For that world the package needs that front end beside the model's, or its anchors
   give way to the light volumes first.
 
+  Its `Assets/Cyrus/Editor/ColliderCut.cs` gives a collider a copy of the render mesh without the triangles that lie
+  whole in boxes (positions only), and `Restore` puts the render mesh back: in the package `world/mesh_cut` with
+  `apply: "collider"`, `whole: true`, `bare: true` and `to`, and `world/mesh_cut_restore`. Its stair's boxes and
+  asset: `-6.10 2.98 3.90 -4.05 3.39 6.00` on `OtterApartment/Appartment`, into
+  `Assets/Cyrus/Models/Colliders/Appartment Collider.asset`. Its box test is `Bounds.Contains`, whose limits are a
+  float's rounding off the numbers given; the package compares with the numbers as given.
+
 ## The bake chain
 
 `world/bake_run` only composes steps and hands them to `pipeline/run`; every step is an endpoint or a world's public
@@ -296,6 +304,16 @@ The occludee flag belongs to the occlusion step, which takes it from a renderer 
 an area it makes and neither judges nor changes it on an area that is there, or the two steps would undo each other for ever. A plant is
 asked of the physics scene as it stands at the call: colliders that are switched off (merged props' sources) hold nothing. A test with
 `solidLayers` 0 is the bad input: every plant that needs a hold must go, and the triangles kept and dropped must add up to the model's.
+
+## Mesh surgery
+
+A box's corners are used as they are given: a `Bounds` stores centre and half size and gives back limits that are a float's rounding off,
+which moves a cut. A cut of a cut mesh is not the same mesh again: where a face lies in a box's side, rounding leaves slivers inside that
+the second cut takes, so the source is always the uncut mesh. A triangle counts as cut only when what lies inside has an area (1e-10 m2);
+pieces thinner than that are dropped. A channel is written in the form the source has it: `SetUVs` with a list of four-number vectors
+makes a uv of four numbers whatever the source had, and `SetColors` with floats makes float colours of bytes. The split's proof lays the
+mesh into the first part's place: parts stand where the object stood, and a part that was moved fails the proof. Bakery's storage is
+reached by name (`ftLightmapsStorage`, its lists as `IList`); without Bakery a split writes no rows and says 0.
 
 ## Progress
 

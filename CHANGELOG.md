@@ -105,6 +105,10 @@
   the four numbers the foliage shader reads, the box wider than the vertices by the wind's sway, and without the
   plants that no wall or ground holds), `world/foliage_sway` (the boxes against the strongest wind),
   `world/foliage_report`, the menu OTT Labs > World Tools > Foliage, and the foliage settings asset.
+- **Mesh surgery**: `world/mesh_cut` (boxes of the world cut out of an object's mesh, every channel kept in its form;
+  several boxes, whole triangles only, a bare mesh for a collider), `world/mesh_cut_restore`, `world/mesh_split` (the
+  triangles in a box as an object of their own that keeps the lightmap and gets its row in Bakery's storage),
+  `world/mesh_split_proof`, the menu OTT Labs > World Tools > Mesh Surgery, and the mesh surgery settings asset.
 - **Settings**: an asset reference written as a model file's path is the model, not the first of its parts.
 - **Sky**: a bake saves the materials it tells the horizon to, and no other asset.
 - **Progress**: every endpoint that can take long shows the editor's progress bar while it runs, with what it is at

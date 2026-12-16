@@ -72,6 +72,9 @@ namespace OTTLabs.Editor.World
             ["world/foliage_build"] = ("Foliage: the leaf meshes", false),
             ["world/foliage_sway"] = ("Foliage: the boxes against the wind", false),
             ["world/foliage_report"] = ("Foliage: what the meshes carry", false),
+            ["world/mesh_cut"] = ("Mesh surgery: cutting boxes out of a mesh", false),
+            ["world/mesh_split"] = ("Mesh surgery: splitting an object", false),
+            ["world/mesh_split_proof"] = ("Mesh surgery: the proof of a split", false),
         };
 
         private const string OpenKey = "OttLabs.WorldTools.ProgressOpen";

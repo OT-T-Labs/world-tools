@@ -34,6 +34,7 @@ namespace OTTLabs.Editor.World
             ["build"] = typeof(WorldBuildSettings),
             ["sky"] = typeof(WorldSkySettings),
             ["foliage"] = typeof(WorldFoliageSettings),
+            ["surgery"] = typeof(WorldSurgerySettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>

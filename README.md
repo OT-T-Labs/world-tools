@@ -102,6 +102,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/diet_meshes`, `world/diet_mips`, `world/shader_variants` | Before a build: generated meshes marked not readable, the scene's textures on Kaiser mipmaps, a shader's variants compiled as a build compiles them |
 | `world/test_build_start`, `world/test_build_status`, `world/upload_plan` | A local test build by the VRChat SDK, and what an upload would send. The upload itself is a menu item and has no endpoint |
 | `world/light_meshes`, `world/light_mesh_configure`, `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at` | Bakery light meshes: the scene's list, a renderer or a lit pane made one, its MLP Light, what lights a room, the probes' light at a point |
+| `world/mesh_cut`, `world/mesh_cut_restore`, `world/mesh_split`, `world/mesh_split_proof` | Boxes cut out of a mesh with everything its corners carry kept; the way back; the triangles in a box made an object of their own that keeps the lightmap; the proof that the parts are the whole mesh |
 | `world/foliage_build`, `world/foliage_sway`, `world/foliage_report` | The scene's growth from a generator's model: meshes with the four numbers the foliage shader reads, without the plants that nothing holds; the boxes against the wind; what the meshes carry |
 | `world/sky_apply`, `world/sky_bake`, `world/sky_state`, `world/reflection_probes_setup`, `world/reflection_anchors` | The sky on the scene with its fog, the reflection baked from the sky alone and whether it is stale; the reflection probes from a list of places, and which probe a renderer mirrors |
 
@@ -843,6 +844,38 @@ scene object the areas lie under and the folder of the meshes.
 - **Say What The Meshes Carry** (`world/foliage_report`): triangles, how many numbers uv1 holds, the largest sway, anchor and solid mark,
   the box, and the triangles in each tile of the leaf sheet (`sheetColumns` x `sheetRows`, the top row first), for when a picture and a
   mesh disagree.
+
+## Mesh surgery
+
+**OTT Labs > World Tools > Mesh Surgery**. Changes to a mesh that keep what its corners carry, so that the baked light of what stays is
+untouched. The settings asset names the folder the meshes are written to. The mesh a step starts from is never changed.
+
+- **Cut** (`world/mesh_cut {object, box | boxes, to, source, sourceMesh, apply, whole, bare}`): everything of an object's mesh inside boxes
+  of the world goes. A triangle that reaches into a box is cut along the box's six faces; the pieces outside keep the triangle's normals,
+  tangents, colours and every uv, blended to the new corners and stored in the form the mesh had them (a uv of two numbers stays one of
+  two, byte colours stay bytes). The cut mesh is `<object> Cut.asset` in the settings' folder, or `to`; the object's renderer and
+  collider take it (`apply`: `both`, `renderer`, `collider`, `none`).
+- **What is cut** is the mesh the object has from its model, never the cut mesh itself, so the same call makes the same cut again. An
+  object that is no model's instance, or has lost that link, holds only its cut mesh after the first cut: the call is then refused until
+  `source` (and `sourceMesh`, where the file holds several) names the mesh.
+- `whole: true` removes only the triangles whose corners all lie in one box and cuts none: a collider that must lose faces without new
+  edges. `bare: true` writes positions and triangles only, as one submesh: a mesh for a collider alone. Both with `apply: "collider"` give
+  a collider its own mesh beside a renderer that keeps its own.
+- With `write: false` nothing is changed, and the answer says how the cut differs from the mesh that is there.
+- **The way back** (`world/mesh_cut_restore {object, source}`): the mesh the object is made of on its renderer and collider again. The cut
+  mesh's asset stays.
+- **Split** (`world/mesh_split {object, box, newName, folder, margin}`): the triangles that lie whole in a box become an object of their
+  own beside the first, a copy of it with its materials, flags and settings. Both meshes are new assets with only the corners their
+  triangles use and every channel, the lightmap's uv among them; a submesh left without a triangle is left out with its material. The new
+  renderer takes the first one's lightmap and its scale in it and a row of its own in Bakery's storage, so the baked light of both stays
+  as it is when the scene is loaded again. From then on a lightmap group has one member more than its last bake knew: bake everything
+  before single groups. Nothing is done when the new name stands beside the first or no triangle lies in the box.
+- **The proof of a split** (`world/mesh_split_proof {source, sourceMesh, parts}`): every triangle of the mesh stands once in the objects
+  named, at the first one's place, with the same corners, normals, uv and lightmap uv, each submesh on one material, all in one lightmap
+  at one scale with a row each in Bakery's storage. Named without one of the parts it fails. The text begins with `PROOF OK` or
+  `PROOF FAILED`.
+- The menu items work on the selection: the active object is what is cut or split, and every other selected object gives a box, the
+  one its renderers and colliders fill.
 
 ## Frame cost
 
