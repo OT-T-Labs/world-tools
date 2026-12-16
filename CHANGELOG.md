@@ -53,3 +53,10 @@
   chosen by a prediction of both of Bakery's packers), `world/lightmap_overlaps` (lightmap texels two charts of a
   renderer share), `world/lightmap_texels` (texels near square and dense enough, predicted and baked),
   `world/lightmap_replay`, the menu OTT Labs > World Tools > Lightmaps, and the lightmap settings asset.
+- **Bake**: `world/bake_run` (a full Bakery bake with the checks before it, the proof that it wrote its lightmaps and
+  its follow-up, as one editor pipeline of the OTT Labs MCP server; a world's own steps come from the settings),
+  `world/bake_verify`, `world/bake_settings` (Bakery's values for the scene and its record of the graphics card), the
+  menu OTT Labs > World Tools > Bake, and the bake settings asset.
+- **Light volumes**: `world/light_volumes_setup` makes the set-up object and a volume a box from the settings'
+  `volumes`; `world/light_volumes_atlas` takes `ifOlderThanLightmaps` and `check` and answers the state of the atlas
+  file.

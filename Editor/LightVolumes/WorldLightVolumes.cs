@@ -674,6 +674,47 @@ namespace OTTLabs.Editor.World
             return "atlas generation started";
         }
 
+        /// <summary>Where VRC Light Volumes writes the atlas of the active scene.</summary>
+        public static string AtlasPath()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (string.IsNullOrEmpty(scene.path)) return null;
+            return Path.GetDirectoryName(scene.path).Replace('\\', '/') + "/" + scene.name + "/VRCLightVolumes/LightVolumeAtlas.asset";
+        }
+
+        /// <summary>The newest write time of the lightmap files the active scene shows, or null when it shows none.</summary>
+        public static DateTime? NewestLightmap()
+        {
+            DateTime? newest = null;
+            foreach (LightmapData map in LightmapSettings.lightmaps)
+            {
+                string path = map.lightmapColor != null ? AssetDatabase.GetAssetPath(map.lightmapColor) : null;
+                if (string.IsNullOrEmpty(path) || !File.Exists(path)) continue;
+                DateTime written = File.GetLastWriteTimeUtc(path);
+                if (newest == null || written > newest) newest = written;
+            }
+            return newest;
+        }
+
+        // world/light_volumes_atlas: the atlas file against the lightmaps, and the packing asked for.
+        public static JObject Atlas(bool ifOlderThanLightmaps, bool check)
+        {
+            string path = AtlasPath();
+            DateTime? written = path != null && File.Exists(path) ? File.GetLastWriteTimeUtc(path) : (DateTime?)null;
+            DateTime? lightmaps = NewestLightmap();
+            bool fresh = written != null && (lightmaps == null || written >= lightmaps);
+            bool ask = !check && !(ifOlderThanLightmaps && fresh);
+            return new JObject
+            {
+                ["atlas"] = ask ? RegenerateAtlas() : check ? "not asked for" : "newer than the lightmaps: not packed again",
+                ["asked"] = ask,
+                ["path"] = path,
+                ["writtenUtc"] = written?.ToString("o"),
+                ["lightmapsUtc"] = lightmaps?.ToString("o"),
+                ["fresh"] = fresh,
+            };
+        }
+
         // ------------------------------------------------------------------ one voxel
 
         /// <summary>The voxel nearest to a point: its stored light, its six axis hits, its kind, and the side each axis would refill from.</summary>

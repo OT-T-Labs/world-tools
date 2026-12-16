@@ -70,7 +70,8 @@ A world's own shaders may include the package's files by their path, for example
 | `world/light_volumes_report` | The light volume voxels that hold no light anyone should read: inside solids, in hollows, in plants |
 | `world/light_volumes_refill` | Refill those voxels from the air beside them |
 | `world/light_volumes_voxel` | One voxel: its light, what its axes hit, where it would refill from |
-| `world/light_volumes_atlas` | Pack the light volume atlas again |
+| `world/light_volumes_atlas` | Pack the light volume atlas again, or only when it is older than the lightmaps; the state of its file |
+| `world/light_volumes_setup` | The set-up object and a volume a box, from the settings |
 | `world/light_volumes_coverage` | Where the light volumes light alone: at a point, at a renderer's vertices |
 | `world/light_volumes_probes` | Light probes only on the renderers the volumes do not light alone |
 | `world/light_volumes_shaders` | Every shader in the scene and where its ambient light comes from; the ones that read no volume |
@@ -81,6 +82,9 @@ A world's own shaders may include the package's files by their path, for example
 | `world/lightmap_overlaps` | Before a bake: the renderers whose lightmap UVs put two charts on the same texels |
 | `world/lightmap_texels` | Lightmap texels near square and dense enough, as the next bake packs them or as the last one did |
 | `world/lightmap_replay` | Both of Bakery's atlas packers run on some renderers, beside what the last bake gave them |
+| `world/bake_settings` | Give Bakery the values the world bakes with, and its record of the graphics card |
+| `world/bake_run` | A full Bakery bake with its checks and its follow-up, as one editor pipeline |
+| `world/bake_verify` | Whether a bake wrote every lightmap the scene shows |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -334,7 +338,14 @@ on VRC Light Volumes baked with Bakery (readable half-float textures).
 - **Plants**: a plant is a shadow caster and darkens the free-air voxels its own leaves read. Where they are darker
   than the free air around the plant they take that air's light; a voxel that is as bright keeps its own.
 
-Run it after every bake of the volumes. Valid voxels never change, so a second run writes nothing.
+**Set Up The Volumes** (`world/light_volumes_setup`) makes the volumes themselves from the settings' boxes (`volumes`,
+or a JSON file `{volumes: [{name, min, max, voxelsPerUnit, weight}]}`): one set-up object in Bakery mode, under it a
+volume a box with adaptive resolution, each with the volume Bakery bakes it through, and the weights that decide
+which volume is read where two overlap (a finer volume in a coarse one gets the higher weight). Objects that stand
+are kept and get their values back; a volume the settings no longer name is removed. A scene that is as the
+settings say is not touched, and `{write: false}` lists what differs. The volumes hold light after a full bake.
+
+Run the refill after every bake of the volumes. Valid voxels never change, so a second run writes nothing.
 `world/light_volumes_refill {write: false}` answers how many voxels differ from what the textures hold, and where
 the largest differences are. The answer is that of the scene as it stands: what counts as one solid decides the
 hollows, so compare in the state the refill was written in (a mesh combiner reverted, if the bake reverts it);
@@ -435,6 +446,47 @@ before a bake instead of being found on a wall after it. Bakery is reached by na
 The settings name the folder of the group assets, the prefix of their names, the texels a metre each group aims at,
 and the measures above. While another scene is the active one the editor shows no lightmap of the world, and every
 member counts as not baked.
+
+## Bake
+
+A lightmap bake is more than Bakery's render: checks that must hold before it, proof that it wrote its files, and
+everything Bakery does not do afterwards. **OTT Labs > World Tools > Bake > Run A Full Bake** (`world/bake_run`)
+runs all of it as one editor pipeline of the OTT Labs MCP server, which that package must be installed for. The
+pipeline runs in the editor, survives the domain reloads on its way, and `pipeline/status {id}` says where it is.
+Do not touch the editor while a bake runs.
+
+1. Not in play mode, no bake running.
+2. The world's `before` steps: what must be undone so the bake sees the source objects (a mesh combiner reverted:
+   Bakery skips what is tagged EditorOnly).
+3. `world/lightmap_overlaps`: no lightmap texel shared by two places.
+4. The world's `setUp` steps: its lights, lightmap groups, volumes.
+5. `world/lightmap_texels`: the texels of the next bake near square and dense enough.
+6. Bakery's lights clamped to `lightSamples`, the scene saved, the bake started and waited for.
+7. `world/bake_verify`: every lightmap file the scene shows was written since the run began, and the log holds no
+   launch failure. "Rendering finished" alone proves nothing.
+8. The light volume atlas: VRC Light Volumes packs it after a bake by itself, some editor ticks later, and a busy
+   editor can lose that; it is packed again when the file is older than the lightmaps. Then
+   `world/light_volumes_refill`.
+9. A domain reload: the editor's light volume globals follow a new atlas only then.
+10. The reflection probes, the world's `afterBake` steps, `world/vertex_ao_apply`, the world's `last` steps (what
+    `before` undid, applied again).
+11. The scene saved, and `world/lightmap_texels {baked: true}`.
+
+The run stops at the first step that fails. Nothing is saved after a bake that did not write its lightmaps: open
+the saved scene again then. After the cause is mended, `pipeline/resume {id}` continues at the step that failed;
+**Run The Follow-Up Of A Bake** (`followUpOnly`) runs steps 8 to 11 for a bake that is through. **Show The Steps Of
+A Bake** (`dryRun`) validates the chain and answers its steps without running one.
+
+A world's own steps are entries of the bake settings, each one step of a pipeline as JSON:
+`{"name": "props back", "invoke": "MyWorld.Combiner.Revert", "expectContains": "reverted"}` calls a public static
+editor method and stops the run when its answer does not hold the text; `{"call": "endpoint", "body": {...},
+"expect": {...}}` calls an endpoint.
+
+**Give Bakery The Settings' Values** (`world/bake_settings`) writes the fields of the scene's Bakery storage that
+the settings list (`renderSettingsBounces`, `renderSettingsGISamples` and the like; a field that is not listed
+keeps its value), and Bakery's record of what the graphics card runs when the card's name contains the settings'
+text: a bake started without Bakery's dialogs does not find that out by itself. A scene that holds the values is
+not touched; `{write: false}` lists what differs. A world's `setUp` step calls it.
 
 ## Frame cost
 

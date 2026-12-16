@@ -23,12 +23,13 @@ namespace OTTLabs.Editor.World
             ["world/light_volumes_coverage"] = Annotations("Where The Light Volumes Light Alone", readOnly: true, destructive: false, idempotent: true, openWorld: false),
             ["world/light_volumes_probes"]   = Annotations("Light Probes Only Where Needed", readOnly: false, destructive: false, idempotent: true, openWorld: false),
             ["world/light_volumes_shaders"]  = Annotations("Shaders That Read No Light Volume", readOnly: true, destructive: false, idempotent: true, openWorld: false),
+            ["world/light_volumes_setup"]    = Annotations("Set Up The Light Volumes", readOnly: false, destructive: true, idempotent: true, openWorld: false),
         };
 
         public IReadOnlyDictionary<string, JObject> Annotations => _annotations;
         public IReadOnlyDictionary<string, (string when, Func<JObject, bool> defers)> Deferring { get; } =
             new Dictionary<string, (string when, Func<JObject, bool> defers)>();
-        public IEnumerable<string> SceneWriters => new[] { "world/light_volumes_probes" };
+        public IEnumerable<string> SceneWriters => new[] { "world/light_volumes_probes", "world/light_volumes_setup" };
 
         private static JObject Returns(JObject tool, string returns) { tool["returns"] = returns; return tool; }
 
@@ -85,9 +86,15 @@ namespace OTTLabs.Editor.World
 
             yield return Returns(T("world_light_volumes_atlas", "world/light_volumes_atlas",
                 "Ask VRC Light Volumes to pack its atlas again from the volume textures. It writes the asset a few editor " +
-                "ticks later.",
-                Schema(null, new JObject())),
-                "{atlas}");
+                "ticks later, so the answer of this call still holds the old file's time: ask again with check to see " +
+                "the new one. After a bake the package packs the atlas by itself; a busy editor can lose that write. " +
+                "fresh says whether the atlas file is at least as new as the newest lightmap the scene shows.",
+                Schema(null, new JObject
+                {
+                    ["ifOlderThanLightmaps"] = Bool("Pack only when the atlas file is older than the lightmaps or missing (default false: always)"),
+                    ["check"]                = Bool("Pack nothing, only answer the state of the atlas file (default false)"),
+                })),
+                "{atlas, asked, path, writtenUtc, lightmapsUtc, fresh}");
 
             yield return Returns(T("world_light_volumes_coverage", "world/light_volumes_coverage",
                 "Where the light volumes of the active scene light alone, as their shader code decides it: a light probe " +
@@ -128,6 +135,21 @@ namespace OTTLabs.Editor.World
                 "ambient colour. So is a material whose _LightVolumes switch is off. Nothing is written.",
                 Schema(null, new JObject { ["settings"] = Str("Path of the light volume settings asset (default: the only one in the project)") })),
                 "{clean, shaders, withoutLightVolumes[], switchedOffOn[] (materials), list[{shader, lightmapped, withProbes, probesOff, light, why?, example?}]}");
+
+            yield return Returns(T("world_light_volumes_setup", "world/light_volumes_setup",
+                "Give the scene its VRC Light Volumes from the boxes of the settings: one set-up object in Bakery mode " +
+                "(probes fixed to L1, denoised, the settings' two edge switches, no automatic update), under it a volume " +
+                "a box with adaptive resolution at the box's voxels a metre, each with the volume Bakery bakes it " +
+                "through, and the weights that say which volume is read where two overlap. Objects that stand are " +
+                "kept and get their values back; a volume the settings no longer name is removed. The volumes hold " +
+                "light only after a full bake. A scene that is as the settings say is not touched; with write false " +
+                "nothing is changed and the answer lists what would be.",
+                Schema(null, new JObject
+                {
+                    ["settings"] = Str("Path of the light volume settings asset (default: the only one in the project)"),
+                    ["write"]    = Bool("Change the scene (default true)"),
+                })),
+                "{written, identical, setup, manager, listed, voxels, changes[], volumes[{name, voxelsPerUnit, weight, resolution[3], voxels, bakeryVolume}]}");
         }
 
         public bool TryHandle(string path, JObject p, out string result)
@@ -135,7 +157,7 @@ namespace OTTLabs.Editor.World
             if (!_annotations.ContainsKey(path)) { result = null; return false; }
             if (path == "world/light_volumes_atlas")
             {
-                result = MCPJson.Ok(new JObject { ["atlas"] = WorldLightVolumes.RegenerateAtlas() });
+                result = MCPJson.Ok(WorldLightVolumes.Atlas(p["ifOlderThanLightmaps"]?.Value<bool>() ?? false, p["check"]?.Value<bool>() ?? false));
                 return true;
             }
             if (path == "world/light_volumes_coverage")
@@ -153,6 +175,11 @@ namespace OTTLabs.Editor.World
             if (path == "world/light_volumes_shaders")
             {
                 result = WorldLightVolumesShaders.Run(settings);
+                return true;
+            }
+            if (path == "world/light_volumes_setup")
+            {
+                result = WorldLightVolumesSetup.Run(settings, p["write"]?.Value<bool>() ?? true);
                 return true;
             }
             float cavity = p["cavity"]?.Value<float>() ?? settings.cavity;
@@ -197,6 +224,12 @@ namespace OTTLabs.Editor.World
 
         [MenuItem(Menu + "Shaders That Read No Volume", false, 32)]
         private static void ShadersMenu() => Run("world/light_volumes_shaders", new JObject());
+
+        [MenuItem(Menu + "Compare The Set-Up With The Settings", false, 10)]
+        private static void SetupCompareMenu() => Run("world/light_volumes_setup", new JObject { ["write"] = false });
+
+        [MenuItem(Menu + "Set Up The Volumes", false, 11)]
+        private static void SetupMenu() => Run("world/light_volumes_setup", new JObject());
 
         [MenuItem(Menu + "Select Settings", false, 40)]
         private static void SelectMenu()

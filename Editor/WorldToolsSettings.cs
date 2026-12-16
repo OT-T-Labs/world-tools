@@ -25,6 +25,7 @@ namespace OTTLabs.Editor.World
             ["wet_mask"] = typeof(WorldWetMaskSettings),
             ["weather"] = typeof(WorldWeatherSettings),
             ["lightmaps"] = typeof(WorldLightmapSettings),
+            ["bake"] = typeof(WorldBakeSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>

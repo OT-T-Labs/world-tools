@@ -4,8 +4,9 @@ using UnityEngine;
 namespace OTTLabs.Editor.World
 {
     /// <summary>
-    /// What the light volume tools need to know of one world: how the voxels inside solids and plants are refilled,
-    /// which parts of the world are rooms, whose light probe setting the tool owns, and which shaders need no volume.
+    /// What the light volume tools need to know of one world: its volumes, how the voxels inside solids and plants are
+    /// refilled, which parts of the world are rooms, whose light probe setting the tool owns, and which shaders need
+    /// no volume.
     /// One asset a world, anywhere under Assets.
     /// </summary>
     [CreateAssetMenu(menuName = "OTT Labs/World Tools/Light Volumes Settings", fileName = "World Light Volumes", order = 2003)]
@@ -18,6 +19,38 @@ namespace OTTLabs.Editor.World
             public Vector3 min;
             public Vector3 max;
         }
+
+        /// <summary>A light volume: its name, its box, its density and its weight among the others.</summary>
+        [Serializable]
+        public struct VolumeBox
+        {
+            public string name;
+            public Vector3 min;
+            public Vector3 max;
+            [Tooltip("Voxels a metre")]
+            public float voxelsPerUnit;
+            [Tooltip("Where volumes overlap, the heavier one is read: a finer volume outweighs the coarse one it stands in")]
+            public float weight;
+        }
+
+        [Header("Set-up")]
+        [Tooltip("The name of the object that holds the set-up and its volumes")]
+        public string setupName = "Light Volumes";
+
+        [Tooltip("The volumes of the world")]
+        public VolumeBox[] volumes = new VolumeBox[0];
+
+        [Tooltip("A JSON file {volumes: [{name, min: {x, y, z}, max: {x, y, z}, voxelsPerUnit, weight}]} with more volumes, relative to the project folder. Empty: none.")]
+        public string volumesPath = "";
+
+        [Tooltip("How softly a volume's edge fades into what lies beyond, 0 to 1")]
+        public float smoothBlending = 0.5f;
+
+        [Tooltip("Outside every volume, and in a lone volume's soft edge, the light probes are mixed in")]
+        public bool lightProbesBlending = true;
+
+        [Tooltip("A lone volume ends at its box: nothing of it is read beyond")]
+        public bool sharpBounds = false;
 
         [Header("Refill")]
         [Tooltip("Rounds in which the voxels deep inside a solid take the mean of their refilled neighbours (0 to 8)")]

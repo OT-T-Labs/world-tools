@@ -47,11 +47,12 @@ Using it is in `README.md`.
 | Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset`; `WorldWeatherSettings` (the asset) and `WorldWeatherDriver` (`world/weather_driver`: the driver on its object, filled from the settings; UdonSharp's editor is reached by name) |
 | Runtime | `Runtime/Udon/` (assembly `OttLabs.WorldTools.Udon`, with its UdonSharp assembly asset): `WorldWeather`, the weather driver, and its program asset. What the worlds' own behaviours call and follow |
 | Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
-| Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
+| Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesSetup` (the set-up object and the volumes from the settings' boxes: it compares first and touches a scene only where it differs), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
 | Rain exposure | `Editor/Exposure/`: `WorldExposureSettings` (the asset: the wet materials with their dry twins, the measure), `WorldExposure` (the things, the rays against the rain tool's blockers, the materials, the report), `WorldExposureModule` (the `world/exposure_*` endpoints and the menu) |
 | Wet mask | `Editor/WetMask/`: `WorldWetMaskSettings` (the asset, one a mask), `WorldWetMask` (the texels of the surfaces, the rain's height buffers, corners, moss sources, the combine, the comparison with a file, the probe), `WorldWetMaskNoise` (the noise in world space), `WorldWetMaskModule` (`world/wet_mask_bake`, `world/wet_mask_probe`, the menu) |
 | Frame cost | `Editor/FrameCost/`: `WorldFrameCost` (the timing of a view, the census of its frustum, the trial of LOD distances), `WorldFrameCostModule` (the `world/frame_*` endpoints and the menu). No settings: everything is an argument |
 | Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
+| Bake | `Editor/Bake/`: `WorldBakeSettings` (the asset: Bakery's values, the card's record, the world's own steps as pipeline steps in JSON, which of the tools' steps run), `WorldBake` (Bakery's two storages by name; the proof that a bake wrote its lightmaps; the chain's steps and their start through `pipeline/run`, which is the MCP server's own endpoint and is reached through its dispatcher `OTTLabsMCPHandlers.HandleParsed` by name: `McpToolClient` reaches modules only), `WorldBakeModule` (the `world/bake_*` endpoints and the menu) |
 | Lightmaps | `Editor/Lightmaps/`: `WorldLightmapSettings` (the asset: the folder of the group assets, the aims, the measures), `WorldLightmapBakery` (Bakery by name: the group asset, the selector, the project settings, its xatlas library bound to delegates), `WorldLightmapPacking` (a member's measure, both packers as Bakery runs them, the density along a texel's longer side), `WorldLightmapChecks` (shared texels, the texels of the next and of the last bake, the replay), `WorldLightmapGroups` (sizes, packers, assets, selectors), `WorldLightmapModule` (the `world/lightmap_*` endpoints and the menu) |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -143,11 +144,20 @@ Using it is in `README.md`.
   volumes light alone; that world has no coverage tool, its builders set the probes by hand, so `probePaths`,
   `ownLight` and `flatAmbient` for its settings asset come from a first run of the two endpoints there, with
   `write: false`). Not in the package yet: `LightVolumeMaterials.Convert` (every probe-lit renderer on Bakery/Standard
-  or Unity's Standard gets a copy of its material on `OTT Labs/Standard LV`) and `LightVolumesBuilder.Build` (the
-  set-up of the volumes from a list of boxes, which OTT City Streets has in its `CityLighting.Volumes`). VRC Light Volumes
-  finds one set-up an editor session and collects every volume of every loaded scene, so a set-up made from nothing
-  cannot be tried in a scratch scene beside a world's: that endpoint needs a project or a scene of its own to be
-  checked in.
+  or Unity's Standard gets a copy of its material on `OTT Labs/Standard LV`). Its `LightVolumesBuilder.Build` is the
+  package's `world/light_volumes_setup`: its two boxes become `volumes` of its settings asset (Light Volume Apartment
+  (-11.3, -0.6, -2.5) to (11.3, 7.6, 19.4) at 4 voxels a metre, weight 2; Light Volume Envelope (-15.5, -4.5, -6.5)
+  to (13, 18, 21) at 2, weight 1), set-up name `Light Volumes`, soft edge 0.5, probes mixed in, no sharp bounds. VRC
+  Light Volumes finds one set-up an editor session and collects every volume of every loaded scene, so a set-up made
+  from nothing cannot be tried in a scratch scene beside a world's: the endpoint is checked on a world's own scene,
+  set wrong on purpose and loaded again from disk.
+  Its bake chain is `Docs/Rendering/tools/bake_full.py`, a driver script of its own. In the package's chain its own
+  steps become entries of its bake settings: before the checks its combiner, its facade pieces and its vertex
+  packing reverted; after the bake its post-bake record (`PostBake`); last those three applied again and its
+  occlusion bake. Bakery's values for its settings asset are those of its scene's storage (shadowmask, MonoSH, L1
+  probes); its `BakeryTools` (light samples, selected groups, seams) is not in the package: the chain clamps the
+  samples through the MCP server's `bakery/light_samples`, and a bake of selected groups alone is not a mode of the
+  chain yet.
   Its probe tool (`Assets/Cyrus/Editor/ProbePlacement.cs`, driven by `Docs/Rendering/tools/mlp_probes.py`) is the
   package's algorithm. For its settings asset: group `MLP Combined Volume`; area the box (-15.5, -3.3, -6.5) to
   (12.5, 14.7, 20.5), which its tool uses only while the group has no probes (the package always counts the
@@ -180,6 +190,14 @@ Using it is in `README.md`.
   same globals, values, fades and strike timing as the package's driver. When it moves, the terminal calls the
   driver's `_SetRain`, `_SetStorm`, `_SetFog` and `_SetTraffic` and its ambience becomes a listener; the driver's
   `setQualityGlobals` is off there, since its terminal sets `_UdonDepthOff` and `_UdonQuality` by its quality modes.
+
+## The bake chain
+
+`world/bake_run` only composes steps and hands them to `pipeline/run`; every step is an endpoint or a world's public
+static method, so each can be tried alone. A new step of the package goes into `WorldBake.Steps` in the order a
+bake needs it; a step that can run twice without harm is marked `idempotent`, so a domain reload in its middle
+issues it again. A step that waits for something a later editor tick writes (the light volume atlas) is a `poll`
+or a `wait_files`, never a call that blocks: the write happens on the main thread the call would hold.
 
 ## Assets written in a loop
 
