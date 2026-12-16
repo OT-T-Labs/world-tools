@@ -33,6 +33,30 @@ namespace OTTLabs.Editor.World
         [Tooltip("A renderer whose bounds are this long or longer, metres, carries no occlusion flag: it is never hidden as a whole")]
         public float hugeFrom = 150f;
 
+        /// <summary>A box of world space in which the occluders' meshes are open for the bake.</summary>
+        [Serializable]
+        public struct Opening
+        {
+            [Tooltip("What the opening is, for the answers")]
+            public string name;
+            [Tooltip("The lowest corner of the box, world space")]
+            public Vector3 min;
+            [Tooltip("Its highest corner")]
+            public Vector3 max;
+        }
+
+        [Header("Openings the occluders' meshes do not have")]
+        [Tooltip("Where one sees through an occluder whose mesh is whole: a hole made in the stencil, a grating drawn by a cut-out. Each is a box that spans the " +
+                 "opening and the occluder's thickness there. An occluder with faces in a box no longer occludes itself: a stand-in does, a copy of its mesh " +
+                 "without what lies in the boxes, EditorOnly and never drawn. The bake then knows the opening from both sides.")]
+        public Opening[] openings = new Opening[0];
+
+        [Tooltip("The folder for the stand-ins' meshes and their material, under Assets. Needed when there are openings.")]
+        public string standInFolder = "";
+
+        [Tooltip("The name of the root object that holds the stand-ins")]
+        public string standInRoot = "Occlusion Stand-ins";
+
         [Header("Never culled")]
         [Tooltip("Renderers that are never culled, named by what their hierarchy path begins with: they carry no occludee flag, and Unity does not cull them by their box " +
                  "while the world runs either (Dynamic Occlusion off). Name what is seen through an opening the occluders' meshes do not have, such as a hole made in the " +

@@ -62,7 +62,9 @@
   file. The report's and the refill's answers begin with their sums over all volumes.
 - **Occlusion**: `world/occlusion_prepare` (occlusion flags by a rule of path prefixes, the Occlusion Area, Umbra's
   values; what the settings' `neverCulled` names carries no occludee flag and is not culled by its box at run time
-  either), `world/occlusion_state` (missing, stale or current, by a fingerprint of what a bake reads),
+  either; an occluder with faces in one of the settings' `openings` leaves the occluding to a stand-in, its mesh
+  without what lies in the boxes, EditorOnly and never drawn, by the shader `Hidden/OTT Labs/Occluder Stand-in`),
+  `world/occlusion_state` (missing, stale or current, by a fingerprint of what a bake reads),
   `world/occlusion_bake`, `world/occlusion_scan` (false culls from the poses a world gives, every hit confirmed by
   three renders, the outcome kept in the bake's record), `world/occlusion_inside`, `world/occlusion_blockers`, the
   menu OTT Labs > World Tools > Occlusion, and the occlusion settings asset.

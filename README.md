@@ -522,6 +522,16 @@ a bake no longer fits the scene, and looks for what a bake hides wrongly.
   occluders' meshes do not have, such as a hole in a floor that is made in the stencil while the floor's mesh is
   whole, and a merged mesh that lies along the occluders' walls. An occluder named there keeps occluding. A name
   taken off the list does not switch the test back on.
+  Where one sees through an occluder whose mesh is whole, the bake holds everything behind it for hidden, from
+  both sides. `openings` names such places as boxes of world space, each spanning the opening and the occluder's
+  thickness there. An occluder with faces in a box gets a stand-in: a copy of its mesh in world space without what
+  lies in the boxes, a mesh asset in `standInFolder` on an object under the root `standInRoot` that is tagged
+  EditorOnly, carries Occluder Static alone and is drawn by a material that draws nothing
+  (`Hidden/OTT Labs/Occluder Stand-in`). The occluder itself keeps its occludee flag and stops occluding. A face
+  that lies in a wall of a box, such as the side of a shaft, stays: a box is cut a millimetre smaller than given.
+  The step's answer lists each stand-in with the area it opens, which is the opening's own area when one sheet
+  covers it. A stand-in is rebuilt when its occluder's mesh or the boxes change, and removed when no box needs it;
+  its mesh is part of the fingerprint.
 - **Say Whether The Bake Is Current** (`world/occlusion_state`): `missing` when the saved scene points at no baked
   data, `stale` when the scene is not what the recorded bake read, `current` otherwise. The fingerprint is a hash
   of every drawn renderer with an occlusion flag (path, flags, bounds to the centimetre), the areas and Umbra's
@@ -532,7 +542,9 @@ a bake no longer fits the scene, and looks for what a bake hides wrongly.
 - `world/occlusion_scan {poses | posesPath, from, count, record}`: the false-cull scan. A world gives the poses,
   since only it knows where its players stand: along a route, at spots in every room. Give each spot looking down
   and up as well as level: a level view never looks into a hole in the floor or up a wall. What opens while the
-  world runs (a hatch, a lid) is scanned open too, from the eyes that look in. A call takes a slice of at
+  world runs (a hatch, a lid) is scanned open too, from the eyes that look in; an eye below an opening has to
+  stand somewhere, in the opening's own column or in a room, since beside a shaft there is ground, and an eye there
+  sees the world from behind without `world/occlusion_inside` taking it for an eye in a wall. A call takes a slice of at
   most 400 poses and answers `next` and `done`: call again from `next` until done. Small views (`scanWidth` x
   `scanHeight`) are rendered with culling off and on by the OTT Labs MCP server's `audit/false_culls`, which must
   be installed. A view that differs is a hit and proves little: rain, water and flames move between two renders,

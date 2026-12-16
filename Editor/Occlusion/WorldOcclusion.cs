@@ -77,6 +77,18 @@ namespace OTTLabs.Editor.World
             if (string.IsNullOrEmpty(s.areaName)) return MCPEnvelope.Error("The settings name no area object (areaName)", McpReason.InvalidParams, false);
             Vector3 min = Vector3.Min(s.areaMin, s.areaMax), max = Vector3.Max(s.areaMin, s.areaMax);
 
+            // an occluder with faces in an opening leaves the occluding to its stand-in
+            bool Huge(Renderer r)
+            {
+                Vector3 size = r.bounds.size;
+                return Mathf.Max(size.x, Mathf.Max(size.y, size.z)) >= s.hugeFrom;
+            }
+            List<WorldOcclusionStandIns.StandIn> needed = WorldOcclusionStandIns.Needed(s, (path, r) => !Huge(r) && Occludes(s, path, r), out string standInError);
+            if (needed == null) return MCPEnvelope.Error(standInError, McpReason.InvalidParams, false);
+            JArray standIns = WorldOcclusionStandIns.Apply(s, needed, write, out int standInChanges, out standInError);
+            if (standIns == null) return MCPEnvelope.Error(standInError, McpReason.InvalidParams, false);
+            var replaced = new HashSet<string>(needed.Select(n => n.occluder));
+
             int occluders = 0, occludees = 0, flagsChanged = 0, huge = 0, never = 0, neverChanged = 0;
             var changed = new JArray();
             foreach (Renderer r in Renderers())
@@ -84,12 +96,14 @@ namespace OTTLabs.Editor.World
                 GameObject go = r.gameObject;
                 StaticEditorFlags was = GameObjectUtility.GetStaticEditorFlags(go), flags = was;
                 string path = WorldSolids.PathOf(r.transform);
-                Vector3 size = r.bounds.size;
-                if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) >= s.hugeFrom)
+                // a stand-in's flags are its own step's; the ones the scene needs are counted below
+                if (WorldOcclusionStandIns.Under(s, path)) continue;
+                if (Huge(r))
                 {
                     flags &= ~Both;
                     if ((was & Both) != 0) huge++;
                 }
+                else if (replaced.Contains(path)) flags = (flags & ~StaticEditorFlags.OccluderStatic) | StaticEditorFlags.OccludeeStatic;
                 else if (Occludes(s, path, r)) flags |= Both;
                 else flags &= ~StaticEditorFlags.OccluderStatic;
                 // without the occludee flag Unity still culls a renderer by its box against the occluders while the
@@ -120,6 +134,8 @@ namespace OTTLabs.Editor.World
                     EditorUtility.SetDirty(r);
                 }
             }
+
+            occluders += needed.Count;
 
             var areaChanges = new JArray();
             GameObject area = Area(s);
@@ -167,7 +183,7 @@ namespace OTTLabs.Editor.World
                 StaticOcclusionCulling.backfaceThreshold = s.backfaceThreshold;
             }
 
-            bool identical = flagsChanged == 0 && neverChanged == 0 && areaChanges.Count == 0 && valueChanges.Count == 0;
+            bool identical = flagsChanged == 0 && neverChanged == 0 && standInChanges == 0 && areaChanges.Count == 0 && valueChanges.Count == 0;
             if (write && !identical) EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             return MCPJson.Ok(new JObject
             {
@@ -180,6 +196,8 @@ namespace OTTLabs.Editor.World
                 ["hugeFrom"] = s.hugeFrom,
                 ["neverCulled"] = never,
                 ["neverCulledChanged"] = neverChanged,
+                ["standIns"] = standIns,
+                ["standInsChanged"] = standInChanges,
                 ["area"] = new JObject
                 {
                     ["name"] = s.areaName, ["made"] = made && write, ["min"] = OTTLabsMCPSceneUtil.Vec(min), ["max"] = OTTLabsMCPSceneUtil.Vec(max), ["changes"] = areaChanges,
@@ -204,8 +222,12 @@ namespace OTTLabs.Editor.World
                 StaticEditorFlags f = GameObjectUtility.GetStaticEditorFlags(r.gameObject) & Both;
                 if (f == 0 || !r.gameObject.activeInHierarchy || !r.enabled) continue;
                 Bounds b = r.bounds;
-                sb.Append(WorldSolids.PathOf(r.transform)).Append('|').Append((int)f).Append('|')
-                  .Append(string.Format(IC, "{0:F2},{1:F2},{2:F2},{3:F2},{4:F2},{5:F2}", b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z)).Append('\n');
+                string path = WorldSolids.PathOf(r.transform);
+                sb.Append(path).Append('|').Append((int)f).Append('|')
+                  .Append(string.Format(IC, "{0:F2},{1:F2},{2:F2},{3:F2},{4:F2},{5:F2}", b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z));
+                // a stand-in's openings do not show in its bounds: its line carries its mesh
+                if (WorldOcclusionStandIns.Under(s, path)) sb.Append('|').Append(WorldOcclusionStandIns.HashOf(r));
+                sb.Append('\n');
             }
             // the named area closes the text; any other area of the scene stands before it, by path
             string named = "no area";
