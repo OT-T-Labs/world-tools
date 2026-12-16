@@ -49,6 +49,9 @@ A world's own shaders may include the package's files by their path, for example
 | `world/exposure_apply` | The dry twin of the wet material on every thing no rain reaches |
 | `world/wet_mask_bake` | Bake a wet mask from the scene: moss, rain exposure, puddle depth, corners |
 | `world/wet_mask_probe` | Why a place of a wet mask is dry or wet: what stops each rain direction over it |
+| `world/frame_time` | Milliseconds a frame of one view in the editor, whole, with a group alone or with a group hidden |
+| `world/frame_census` | What a view has in its frustum, by group: free renderers, small ones, what LOD groups show |
+| `world/frame_lods` | A trial of LOD distances, in play mode |
 | `world/vertex_ao_report` | What the vertex AO would take, why others are left out, what is applied |
 | `world/vertex_ao_apply` | Bake the vertex AO and apply it |
 | `world/vertex_ao_revert` | Take the applied AO off and delete its meshes |
@@ -374,6 +377,28 @@ checked against geometry at all.
 The settings name the group (a part of its name), the boxes probes are calculated in (`area`, or a JSON file
 `{probeVolumes: [{min, max}]}`), the calculation's layer mask, the closed shells and the radius round a light mesh.
 Solids count in the box round those boxes and the group's probes, `margin` metres wider on every side.
+
+## Frame cost
+
+What a view costs in the editor, relative. Never measure while another program uses the graphics card.
+
+- **OTT Labs > World Tools > Frame Cost > Time The Scene View** (`world/frame_time {position, yaw, pitch}`): a
+  camera with the main camera's settings (HDR, far clip, occlusion culling), MSAA 4 and no post-processing
+  renders the pose in five batches, each closed by a one-pixel read back that waits for the card; the answer is
+  the median milliseconds a frame. CPU culling and draw submission are in it, the editor's own frame is not:
+  compare A against B in one sitting. `only` draws just the renderers under some paths (what a group costs
+  alone), `hide` switches objects off for the call (what a group adds to the whole). On a fast card a scene of
+  many draws is bound by submission, not by pixels: the number then hardly follows the target's size, and shader
+  work shows only on a slow card.
+- **Census Of The Scene View** (`world/frame_census`): by group, the renderers in the frustum that belong to no
+  LOD group (nothing ever takes them away), how many of them are smaller on the screen than `small`, and what
+  the LOD groups show and do not show at that distance. A group is the first two names of a path; `deeperUnder`
+  names paths whose children are groups of their own.
+- `world/frame_lods {small, medium, large, lod1, lod2}`, in play mode: every LOD group's screen heights as a
+  trial, the last level by the group's size class; each trial starts from the groups' own values and `reset` puts
+  them back. A group keeps its size and reference point through a trial: setting levels makes Unity measure a
+  group anew, and where the stored size is not the measured one the group would change its levels elsewhere
+  by itself. Without a value the answer is a hash over all groups' heights, and `list` their sizes and heights.
 
 ## From a world's own editor scripts
 

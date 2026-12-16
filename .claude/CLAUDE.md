@@ -45,6 +45,7 @@ Using it is in `README.md`.
 | Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
 | Rain exposure | `Editor/Exposure/`: `WorldExposureSettings` (the asset: the wet materials with their dry twins, the measure), `WorldExposure` (the things, the rays against the rain tool's blockers, the materials, the report), `WorldExposureModule` (the `world/exposure_*` endpoints and the menu) |
 | Wet mask | `Editor/WetMask/`: `WorldWetMaskSettings` (the asset, one a mask), `WorldWetMask` (the texels of the surfaces, the rain's height buffers, corners, moss sources, the combine, the comparison with a file, the probe), `WorldWetMaskNoise` (the noise in world space), `WorldWetMaskModule` (`world/wet_mask_bake`, `world/wet_mask_probe`, the menu) |
+| Frame cost | `Editor/FrameCost/`: `WorldFrameCost` (the timing of a view, the census of its frustum, the trial of LOD distances), `WorldFrameCostModule` (the `world/frame_*` endpoints and the menu). No settings: everything is an argument |
 | Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -72,6 +73,10 @@ Using it is in `README.md`.
   and a texture slot the file does not name cannot be set on the copy afterwards (Unity logs "doesn't have a texture
   property"). Copy from `new Material(template)`.
 - A mesh asset a world marks not readable for its build is read by the editor all the same: compare it, do not skip it.
+- `LODGroup.SetLODs` makes Unity measure the group anew: its `size` and `localReferencePoint` change wherever the
+  stored ones are not what Unity measures. Whatever sets levels keeps both and puts them back.
+- The MCP server cuts an answer at 100,000 characters (it says so, and names a file with the whole answer). An
+  endpoint that lists gives `list` and `offset`, or a switch that leaves the detail out.
 - A tool with many outputs is checked by a whole build into a trial folder: a second settings asset whose folders
   are the trial's, then the trial's files against the world's byte for byte (asset ids mapped). The world's own
   callers name their settings asset, so a second one does not stop them.

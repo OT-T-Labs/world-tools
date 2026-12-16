@@ -138,7 +138,8 @@ namespace OTTLabs.Editor.World
             return list;
         }
 
-        private static int FreeLayer()
+        /// <summary>A layer no object of the active scene is on and that has no name, from 31 down to 23; -1 when there is none.</summary>
+        internal static int FreeLayer()
         {
             var used = new HashSet<int>();
             foreach (GameObject g in SceneManager.GetActiveScene().GetRootGameObjects())
