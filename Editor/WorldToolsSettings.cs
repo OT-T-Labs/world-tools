@@ -28,6 +28,7 @@ namespace OTTLabs.Editor.World
             ["bake"] = typeof(WorldBakeSettings),
             ["occlusion"] = typeof(WorldOcclusionSettings),
             ["size"] = typeof(WorldSizeSettings),
+            ["gate"] = typeof(WorldGateSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>

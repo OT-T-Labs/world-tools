@@ -488,7 +488,11 @@ namespace OTTLabs.Editor.World
                 ["namedByBehaviours"] = new JObject
                 {
                     ["fields"] = fields, ["decidedMoved"] = decidedMoved, ["decidedStill"] = decidedStill,
-                    ["undecided"] = undecidedCount, ["undecidedList"] = undecided,
+                    ["undecided"] = undecidedCount,
+                    // the undecided things' own names, for a line of a gate
+                    ["undecidedNames"] = string.Join(", ", undecided.Select(u => ((string)u["names"]).Substring(((string)u["names"]).LastIndexOf('/') + 1))
+                        .Distinct().OrderBy(x => x, StringComparer.Ordinal).Take(8)),
+                    ["undecidedList"] = undecided,
                 },
                 ["targetsHash"] = HashOf(targets.Select(r => Gid(r))),
                 ["targets"]  = targets.Count,

@@ -97,6 +97,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/size_compare` | Two builds' assets side by side, largest change first |
 | `world/size_limits` | The VRChat SDK's content size limits |
 | `world/renderer_inventory` | Every renderer of the scene as a line of a tab-separated file |
+| `world/release_gate` | What stops a test build, what is listed, what stops a public upload: the editor, the SDK, the audits with a world's waivers, a world's own checks |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -604,6 +605,50 @@ alone.
 - `world/renderer_inventory {out}`: every renderer of the active scene as a line: whether it ships, its static
   flags, lightmap, probes, shadows, LOD level, mesh, vertices, triangles and slots. Two inventories of two states
   of a scene are compared with any diff tool.
+
+## Release gate
+
+**OTT Labs > World Tools > Release Gate > Ask The Gate** (`world/release_gate`) answers four lists: errors, which
+stop a test build; warnings; upload blockers, which stop a public upload and no test build; and notes. It changes
+nothing. It asks the OTT Labs MCP server, which must be installed, and takes as long as its audits: minutes in a
+large world.
+
+1. The editor: not in play mode, not compiling, no compile errors, the settings' scene open.
+2. The settings' `checksBefore`.
+3. Shaders with errors; the VRChat SDK found, and its validation.
+4. Every finding of the settings' `audits`, by its own severity. A finding a waiver names is a note with the
+   waiver's reason; the others make a line a rule: how many, and the first of them.
+5. The settings' `checksAfter`.
+6. The GPU memory of what the scene references.
+
+**Every finding is read.** One answer of an audit lists its 1,000 highest-ranked findings, and a scene of some size
+has more of one harmless kind than that: what ranks below is then never seen, and a gate that judges the answer
+alone passes whatever hides there. Where an audit holds findings back, the gate asks it again object by object,
+from the scene's roots down into each object whose answer is still cut, as far as names tell objects apart, and
+judges all of them together. What it still could not read it says: as a note when only warnings are left, as an
+error when an error-level finding is among them.
+
+A **waiver** names rules and, to narrow it, a part or the beginning of the finding's path, a part of its message or
+a regular expression for it, or the readers a finding may list, and says why the finding is no fault in this world.
+Try a waiver's pattern against the message of every rule it names: an audit words its rules differently.
+
+A **check** is a JSON object of the settings: what to ask, and cases.
+
+```json
+{ "name": "the merged props", "invoke": "MyWorld.Combiner.State",
+  "cases": [ { "when": { "startsWith": "stale" }, "level": "warning", "message": "the merged props are stale ({value})" },
+             { "when": {}, "level": "note", "message": "merged props: {value}" } ] }
+{ "name": "the occlusion bake", "call": "world/occlusion_state", "field": "state",
+  "cases": [ { "when": { "equals": "missing" }, "level": "blocker", "message": "no occlusion culling data" } ] }
+```
+
+`invoke` calls a public static editor method and reads its answer as text; `call` asks an endpoint (`body`) and
+reads one field of its answer (`field`, a path such as `namedByBehaviours.undecided`). `firstLine` keeps the first
+line of the answer. The first case whose conditions all hold (`equals`, `notEquals`, `contains`, `notContains`,
+`startsWith`, `notStartsWith`) adds its message to the list of its level (`error`, `warning`, `blocker`, `note`);
+`{value}` is the answer and `{a.b}` a field of an endpoint's answer. A check that cannot be asked is an error, unless
+a case takes its answer, which then begins with `ERROR`. A check that is no JSON, or names no such level, refuses the
+gate.
 
 ## Frame cost
 

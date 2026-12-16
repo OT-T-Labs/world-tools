@@ -57,6 +57,7 @@ Using it is in `README.md`.
 | Occlusion | `Editor/Occlusion/`: `WorldOcclusionSettings` (the asset: the occluder rules, the area, Umbra's values, the record's path, the scan's measures), `WorldOcclusion` (the flags, the area and the values; the fingerprint; the data the saved scene points at; the bake; the record), `WorldOcclusionProbe` (rays against the occluders as mesh colliders in a preview physics scene: eyes inside solids, blockers), `WorldOcclusionScan` (the scan through the MCP server's `audit/false_culls` and `render/shot`, reached through its dispatcher by name; the three confirming views; the record's tally), `WorldOcclusionModule` (the `world/occlusion_*` endpoints and the menu) |
 | Never seen | `Editor/Seen/`: `WorldSeen` (the things: copies of renderers that draw a number, LOD groups, the faces of a mesh by footprints; what hides nothing; the six views of a spot and their count; the report and the picture), `WorldSeenModule` (`world/seen_scan` and the menu). The views are rendered with `Shaders/Seen ID.shader` as a replacement shader. No settings: everything is an argument |
 | Size | `Editor/Size/`: `WorldSizeSettings` (the asset: the groups a build's assets are weighed in), `WorldSize` (the last build's report by type and asset, the SDK's limits, the groups' trial bundles, two builds compared, the renderers' inventory), `WorldSizeModule` (`world/build_report`, `world/size_*`, `world/renderer_inventory` and the menu) |
+| Release gate | `Editor/Gate/`: `WorldGateSettings` (the asset: the scene, the audits, the waivers, the world's checks as JSON), `WorldGate` (the editor's state, the checks, the audits read to their last finding, the waivers, the four lists), `WorldGateModule` (`world/release_gate` and the menu). The MCP server's endpoints are reached through its dispatcher by name |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -209,6 +210,10 @@ Using it is in `README.md`.
   `SdkSizeLimits`: the package's `world/build_report` and `world/size_limits` are the same reading. Its settings
   asset needs only the groups its assets are weighed in.
 
+  `Assets/Cyrus/Editor/UploadAudit.cs` there asks size questions of a build (why an asset is in it, its textures,
+  its slots): it is no gate. The checks it runs before an upload become entries of its release gate settings, and
+  its waivers are written as its audits' findings are read for the first time in full.
+
 ## The bake chain
 
 `world/bake_run` only composes steps and hands them to `pipeline/run`; every step is an endpoint or a world's public
@@ -241,6 +246,17 @@ mark the mesh's maker left in it (a seed in a uv channel, a colour): the share o
 mark of the thing it is sorted to. A renderer whose place is no plain position, rotation and scale (a turned
 child of an unevenly scaled parent) is copied as a mesh in world space. Expected pixel counts in a test are the
 pixel centres a face covers, not its area.
+
+## Release gate
+
+An answer of the MCP server is cut twice: an audit lists at most 1,000 findings (`max` is clamped), and an answer
+over the server's character budget loses the end of its lists unless the call passes `_maxChars`. A caller that
+judges findings must know both: `total` against the length of `findings`, and `bySeverity` for the errors. The
+gate's descent (`WorldGate.All`) asks an audit by `root`, an object at a time; a finding there counts only when its
+path lies under that object, since an audit asked for a part of the scene adds findings about the part as a whole.
+The whole scene's answer and the objects' answers overlap, so a finding counts as often as the larger of the two
+lists it. A descent stops where siblings share a name: a path then names the first of them only.
+A waiver is tested against real findings of every rule it names; one that matches nothing is a waiver in name.
 
 ## Assets written in a loop
 

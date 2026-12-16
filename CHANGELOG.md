@@ -73,3 +73,8 @@
   (what each group of assets costs in the download, built alone as a compressed bundle; the last build's report is
   kept), `world/size_compare`, `world/size_limits`, `world/renderer_inventory`, the menu OTT Labs > World Tools >
   Size, and the size settings asset.
+- **Release gate**: `world/release_gate` (errors, warnings, upload blockers and notes from the editor's state, the
+  shaders, the VRChat SDK, the OTT Labs MCP server's audits with a world's waivers, and a world's own checks, which
+  are entries of the settings; every finding of an audit is read, past the 1,000 one answer lists), the menu OTT Labs
+  > World Tools > Release Gate, and the release gate settings asset.
+- **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.
