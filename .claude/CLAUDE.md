@@ -62,6 +62,7 @@ Using it is in `README.md`.
 | Diet | `Editor/Diet/`: `WorldDietSettings` (the asset: the mesh folders, the uv limit), `WorldDiet` (meshes marked not readable, the scene's textures set to Kaiser mipmaps, a shader's variants compiled for a build), `WorldDietModule` (`world/diet_meshes`, `world/diet_mips`, `world/shader_variants` and the menu) |
 | Build and upload | `Editor/Build/`: `WorldBuildSettings` (the asset: the scene, the world on VRChat, the AI usage disclosure, the records), `WorldBuildModule` (`world/test_build_start`, `world/test_build_status`, `world/upload_plan`, the menu; it reaches the SDK assembly by name). `Editor/Sdk/` is the assembly `OttLabs.WorldTools.Sdk.Editor`, the only code that references the VRChat SDK: `WorldSdkBuild` (the test build), `WorldSdkUpload` (the plan, and the upload as a menu item) |
 | Light meshes | `Editor/Api/LightMeshes.cs` (public, in the API assembly, for a world's builders: the light material, a renderer or a pane made a light mesh, the MLP Light, the reports; Bakery's and Magic Light Probes' types and fields by name), `Editor/LightMeshes/WorldLightMeshModule.cs` (the endpoints and the menu) |
+| Sky and reflections | `Editor/Sky/`: `WorldSkySettings` (the asset: the sky material, the cubemap, what is held while it bakes, the fog, the horizon's readers), `WorldSky` (the sky on the scene, the bake of the sky alone, the record of what a bake read, the state), `WorldReflectionProbes` (baked box probes from a list of places; which probe a renderer mirrors), `WorldSkyModule` (the `world/sky_*` and `world/reflection_*` endpoints and the menu) |
 | Progress | `Editor/WorldProgress.cs`: the bar of a long step, its scopes, the table of the long endpoints, Cancel |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -219,6 +220,14 @@ Using it is in `README.md`.
   its slots): it is no gate. The checks it runs before an upload become entries of its release gate settings, and
   its waivers are written as its audits' findings are read for the first time in full.
 
+  Its sky bakes are `Assets/Cyrus/Editor/SkyBakes.cs` (`All`): the reflection cubemap at 256
+  (`Assets/Cyrus/Cyrus Appartment/SkyReflection.asset`, by its `SceneLook.BakeSkyReflection`), a second cubemap at 128
+  for the Bakery sky light (`SkyLight.asset`, by `SkyCubemapBaker`, from roof height), the sky light's link, and every
+  reflection probe's bake, all with `_SkyNoFx` 1 and `_SkyBakeTime` 7600 held. For its settings asset: those two
+  globals, and `storedEncoded` off, since its reflection is not converted to linear light and its haze values were
+  tuned on those numbers. The second cubemap is a `world/sky_bake` with `to` and its own size; the eye height of that
+  one differs, so it wants a second settings asset or an argument. Its `SkyCompensation` is not in the package.
+
 ## The bake chain
 
 `world/bake_run` only composes steps and hands them to `pipeline/run`; every step is an endpoint or a world's public
@@ -257,6 +266,15 @@ stand-in holds positions and triangles only, has no occludee flag (an EditorOnly
 list of renderers a build then misses), and its line of the fingerprint ends with a hash of its mesh, since an
 opening does not show in the bounds. The inside probe and the blockers go by the occluder flag, so they see the
 stand-in and not the mesh it stands for.
+
+## Sky and reflections
+
+A cubemap in use as the scene's reflection is never written in place: the bake deletes the asset and creates it anew (the GUID stays, since
+the meta file is written again with the record), and `world/sky_apply` puts the new object on the scene. Stale goes by the record in the
+cubemap's meta `userData` (`sky ` and a hash of the material's JSON and the shaping settings); file times are the fallback for a cubemap
+without one, and a checkout turns them round. A test that calls a world's old sky step runs that step's real bake when the cubemap is
+stale: look at what the old entry point writes before calling it. The probe endpoints have no settings: a world's places come from its own
+layout, so the list is an argument. `world/reflection_probes_setup` removes what the list does not name, so a caller sends the whole list.
 
 ## Progress
 
