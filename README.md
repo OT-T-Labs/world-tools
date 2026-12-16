@@ -85,6 +85,12 @@ A world's own shaders may include the package's files by their path, for example
 | `world/bake_settings` | Give Bakery the values the world bakes with, and its record of the graphics card |
 | `world/bake_run` | A full Bakery bake with its checks and its follow-up, as one editor pipeline |
 | `world/bake_verify` | Whether a bake wrote every lightmap the scene shows |
+| `world/occlusion_prepare` | Occlusion flags by the settings' rule, the Occlusion Area and Umbra's values |
+| `world/occlusion_state` | Whether the baked occlusion data fits the scene: missing, stale or current |
+| `world/occlusion_bake` | The prepare step, a save, the bake, a save, the proof that the data is new, the record |
+| `world/occlusion_scan` | False culls: views with culling off and on from the poses a world gives, every difference confirmed by three renders |
+| `world/occlusion_inside` | Whether eyes stand in the open or inside solid architecture |
+| `world/occlusion_blockers` | Which occluders stand between an eye and the renderers in a box, and from which side |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -487,6 +493,52 @@ the settings list (`renderSettingsBounces`, `renderSettingsGISamples` and the li
 keeps its value), and Bakery's record of what the graphics card runs when the card's name contains the settings'
 text: a bake started without Bakery's dialogs does not find that out by itself. A scene that holds the values is
 not touched; `{write: false}` lists what differs. A world's `setUp` step calls it.
+
+## Occlusion
+
+Umbra's occlusion culling hides what a wall covers. It also hides what is in plain view when it is fed open meshes,
+and a bake goes stale without a sign when the scene changes. The tool sets what a bake reads by one rule, says when
+a bake no longer fits the scene, and looks for what a bake hides wrongly.
+
+- **Set Flags, Area And Values** (`world/occlusion_prepare`): every renderer of the active scene takes its
+  occlusion flags by the settings. Occluders are what the rules name (`prefix`: what the hierarchy path begins
+  with; `only`: the rest of the path is one of these; `notEnding`), and only with solid materials
+  (`solidBelowQueue`). Name closed architecture: room shells, walls, floors. A detail on a wall hides nothing the
+  wall does not hide, and an open mesh is solid for Umbra from its invisible side too. Occludees are what carried
+  the flag before; a renderer `hugeFrom` metres long or longer (a horizon, a far city) loses both flags. The
+  Occlusion Area, a root object tagged EditorOnly, spans the volume eyes can be in, and Umbra's three values are
+  the settings'. A scene that is so already is not touched; **Compare Flags, Area And Values With The Settings**
+  (`{write: false}`) lists what differs.
+- **Say Whether The Bake Is Current** (`world/occlusion_state`): `missing` when the saved scene points at no baked
+  data, `stale` when the scene is not what the recorded bake read, `current` otherwise. The fingerprint is a hash
+  of every drawn renderer with an occlusion flag (path, flags, bounds to the centimetre), the areas and Umbra's
+  values, all as the scene holds them; the settings' `recordPath` names the JSON file with the one of the last
+  bake. The scene file decides whether data is there: after a save the editor's own count of the data reads 0.
+- **Bake** (`world/occlusion_bake`): the prepare step, a save, Umbra's computation, a second save, the proof that
+  the saved scene points at data this bake wrote, and the record with the bake's fingerprint.
+- `world/occlusion_scan {poses | posesPath, from, count, record}`: the false-cull scan. A world gives the poses,
+  since only it knows where its players stand: along a route, at spots in every room. A call takes a slice of at
+  most 400 poses and answers `next` and `done`: call again from `next` until done. Small views (`scanWidth` x
+  `scanHeight`) are rendered with culling off and on by the OTT Labs MCP server's `audit/false_culls`, which must
+  be installed. A view that differs is a hit and proves little: rain, water and flames move between two renders,
+  and the number of hits changes from run to run. Every hit is rendered again three times at one shader time
+  (`holdTime`), off, on, off, with the settings' `hideWhenConfirming` hidden; a pixel counts where the two renders
+  without culling agree and the one with it differs from both, and `minPixels` such pixels confirm a false cull.
+  With `record` the outcome joins the bake's record: a call from pose 0 starts the tally anew, `about` (or the
+  poses file's `about`) is kept beside it, and nothing is recorded while the scene is not what the bake read.
+- `world/occlusion_inside {eyes}`: 26 rays from each eye against the occluders, back faces hit, and the share of
+  them that meets a back face first. Above the settings' `insideLimit` the eye stands in a wall, in a pier or
+  under a floor. From there the screen shows the rooms around through their back faces, and a bake hides them
+  rightly: leave such spots out of a scan. Where two occluders meet in one edge a ray meets a face of each at the
+  same distance; a back face is first only when no front face lies as near.
+- `world/occlusion_blockers {eye, box}`, for a confirmed false cull: rays from the eye to vertices of every
+  renderer in the box that is no occluder itself, against the occluders. An occluder met at a back face first is
+  seen from behind there: not drawn on the screen, yet solid for the bake. `openEdges` counts the edges of its
+  mesh with one face only.
+
+Views for a scan are rendered with a near plane of 0.05 m, as VRChat's camera has: with a wider one a wall near
+the eye is clipped on the screen while the bake keeps it. A grid of spots on whole or half metres can lie on the
+corners of Umbra's view cells, where an answer flips between cells: shift it by some centimetres.
 
 ## Frame cost
 

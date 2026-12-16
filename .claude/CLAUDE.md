@@ -54,6 +54,7 @@ Using it is in `README.md`.
 | Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
 | Bake | `Editor/Bake/`: `WorldBakeSettings` (the asset: Bakery's values, the card's record, the world's own steps as pipeline steps in JSON, which of the tools' steps run), `WorldBake` (Bakery's two storages by name; the proof that a bake wrote its lightmaps; the chain's steps and their start through `pipeline/run`, which is the MCP server's own endpoint and is reached through its dispatcher `OTTLabsMCPHandlers.HandleParsed` by name: `McpToolClient` reaches modules only), `WorldBakeModule` (the `world/bake_*` endpoints and the menu) |
 | Lightmaps | `Editor/Lightmaps/`: `WorldLightmapSettings` (the asset: the folder of the group assets, the aims, the measures), `WorldLightmapBakery` (Bakery by name: the group asset, the selector, the project settings, its xatlas library bound to delegates), `WorldLightmapPacking` (a member's measure, both packers as Bakery runs them, the density along a texel's longer side), `WorldLightmapChecks` (shared texels, the texels of the next and of the last bake, the replay), `WorldLightmapGroups` (sizes, packers, assets, selectors), `WorldLightmapModule` (the `world/lightmap_*` endpoints and the menu) |
+| Occlusion | `Editor/Occlusion/`: `WorldOcclusionSettings` (the asset: the occluder rules, the area, Umbra's values, the record's path, the scan's measures), `WorldOcclusion` (the flags, the area and the values; the fingerprint; the data the saved scene points at; the bake; the record), `WorldOcclusionProbe` (rays against the occluders as mesh colliders in a preview physics scene: eyes inside solids, blockers), `WorldOcclusionScan` (the scan through the MCP server's `audit/false_culls` and `render/shot`, reached through its dispatcher by name; the three confirming views; the record's tally), `WorldOcclusionModule` (the `world/occlusion_*` endpoints and the menu) |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -191,6 +192,17 @@ Using it is in `README.md`.
   driver's `_SetRain`, `_SetStorm`, `_SetFog` and `_SetTraffic` and its ambience becomes a listener; the driver's
   `setQualityGlobals` is off there, since its terminal sets `_UdonDepthOff` and `_UdonQuality` by its quality modes.
 
+  Its occlusion (`Docs/Rendering/Occlusion.md` there) follows the same rule, set by hand. For its settings asset:
+  occluders `OtterApartment/Appartment` and `OtterApartment/Appartment Outside` (one rule: prefix
+  `OtterApartment/Appartment`, `only` the empty rest and ` Outside`), `Apartment Extension/Bathroom Shell`,
+  `Apartment Upper/Upper Bath Shell` and the five `Upper Shell ...` room shells; the area's centre (-1.5, 8, 7), its
+  size 29 x 19 x 27; Umbra's values 1 / 0.25 / 100. Its scan renders 352 x 320 at a field of view of 95 and counts
+  from 20 pixels (`scanWidth`, `scanHeight`, `fov`, `minPixels`); its spots are a grid of 0.5 m shifted by 0.13 m,
+  which its own script makes. Different there: what a mover carries has no occludee flag either (the package
+  leaves occludee flags as they are), and its occlusion is baked again after every combiner apply, which is a
+  `last` step of its bake settings. Its rain glass shares a named GrabPass between the renders of one editor frame:
+  the three confirming views are what keeps that out of a scan's result.
+
 ## The bake chain
 
 `world/bake_run` only composes steps and hands them to `pipeline/run`; every step is an endpoint or a world's public
@@ -202,6 +214,16 @@ A pipeline keeps the first 1,500 characters of a step's answer: an endpoint the 
 verdict first and its lists last.
 Two sets of renders compare only in the same editor state: after a scene is loaded the editor shows no reflection
 probe, right after a bake it shows the new ones. Load the saved scene before both sets.
+
+## Occlusion
+
+The fingerprint's text keeps its form (a line a renderer, the named area and Umbra's values last): a world's
+recorded fingerprints stay valid across package versions only while it does. The number of scan hits is not a
+result: the small views differ by whatever moves, and the same scan gives another count each run. The confirmed
+false culls are the result, and they repeat pixel for pixel. A ray that meets two occluders at one distance is
+judged by rule (`WorldOcclusionProbe.First`), since the physics engine's order of such hits depends on what else
+is in the scene. The bake and the scan are tried in a small scene of their own, opened as the only scene: a wall,
+a thing behind it, and the wall then drawn by a material that shows nothing, which is a false cull on purpose.
 
 ## Assets written in a loop
 
