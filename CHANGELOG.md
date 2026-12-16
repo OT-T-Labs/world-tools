@@ -65,3 +65,7 @@
   `world/occlusion_bake`, `world/occlusion_scan` (false culls from the poses a world gives, every hit confirmed by
   three renders, the outcome kept in the bake's record), `world/occlusion_inside`, `world/occlusion_blockers`, the
   menu OTT Labs > World Tools > Occlusion, and the occlusion settings asset.
+- **Never seen**: `world/seen_scan` (what no player sees from the spots a world gives: things by their renderers,
+  LOD groups under a root, or the faces of one mesh sorted by footprints; per thing the spots it shows from, its
+  pixels and its best spot), the menu OTT Labs > World Tools > Never Seen, and the replacement shader `Hidden/OTT
+  Labs/Seen ID`.

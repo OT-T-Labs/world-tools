@@ -55,6 +55,7 @@ Using it is in `README.md`.
 | Bake | `Editor/Bake/`: `WorldBakeSettings` (the asset: Bakery's values, the card's record, the world's own steps as pipeline steps in JSON, which of the tools' steps run), `WorldBake` (Bakery's two storages by name; the proof that a bake wrote its lightmaps; the chain's steps and their start through `pipeline/run`, which is the MCP server's own endpoint and is reached through its dispatcher `OTTLabsMCPHandlers.HandleParsed` by name: `McpToolClient` reaches modules only), `WorldBakeModule` (the `world/bake_*` endpoints and the menu) |
 | Lightmaps | `Editor/Lightmaps/`: `WorldLightmapSettings` (the asset: the folder of the group assets, the aims, the measures), `WorldLightmapBakery` (Bakery by name: the group asset, the selector, the project settings, its xatlas library bound to delegates), `WorldLightmapPacking` (a member's measure, both packers as Bakery runs them, the density along a texel's longer side), `WorldLightmapChecks` (shared texels, the texels of the next and of the last bake, the replay), `WorldLightmapGroups` (sizes, packers, assets, selectors), `WorldLightmapModule` (the `world/lightmap_*` endpoints and the menu) |
 | Occlusion | `Editor/Occlusion/`: `WorldOcclusionSettings` (the asset: the occluder rules, the area, Umbra's values, the record's path, the scan's measures), `WorldOcclusion` (the flags, the area and the values; the fingerprint; the data the saved scene points at; the bake; the record), `WorldOcclusionProbe` (rays against the occluders as mesh colliders in a preview physics scene: eyes inside solids, blockers), `WorldOcclusionScan` (the scan through the MCP server's `audit/false_culls` and `render/shot`, reached through its dispatcher by name; the three confirming views; the record's tally), `WorldOcclusionModule` (the `world/occlusion_*` endpoints and the menu) |
+| Never seen | `Editor/Seen/`: `WorldSeen` (the things: copies of renderers that draw a number, LOD groups, the faces of a mesh by footprints; what hides nothing; the six views of a spot and their count; the report and the picture), `WorldSeenModule` (`world/seen_scan` and the menu). The views are rendered with `Shaders/Seen ID.shader` as a replacement shader. No settings: everything is an argument |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -224,6 +225,17 @@ false culls are the result, and they repeat pixel for pixel. A ray that meets tw
 judged by rule (`WorldOcclusionProbe.First`), since the physics engine's order of such hits depends on what else
 is in the scene. The bake and the scan are tried in a small scene of their own, opened as the only scene: a wall,
 a thing behind it, and the wall then drawn by a material that shows nothing, which is a false cull on purpose.
+
+## Never seen
+
+A number is drawn exactly or the count is wrong: the number goes to the shader as a vector (a colour property is
+converted between colour spaces), the views are rendered into a linear target, and a part's faces get corners of
+their own with one colour each. A number blended across a face that shares corners with a neighbour marks
+buildings as seen that are not, and can leave a visible one without a pixel. A part's rule is checked against a
+mark the mesh's maker left in it (a seed in a uv channel, a colour): the share of the area whose face carries the
+mark of the thing it is sorted to. A renderer whose place is no plain position, rotation and scale (a turned
+child of an unevenly scaled parent) is copied as a mesh in world space. Expected pixel counts in a test are the
+pixel centres a face covers, not its area.
 
 ## Assets written in a loop
 

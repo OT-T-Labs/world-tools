@@ -91,6 +91,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/occlusion_scan` | False culls: views with culling off and on from the poses a world gives, every difference confirmed by three renders |
 | `world/occlusion_inside` | Whether eyes stand in the open or inside solid architecture |
 | `world/occlusion_blockers` | Which occluders stand between an eye and the renderers in a box, and from which side |
+| `world/seen_scan` | What nobody sees from where players stand: renderers, LOD groups, or the faces of one mesh sorted by footprints |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -539,6 +540,44 @@ a bake no longer fits the scene, and looks for what a bake hides wrongly.
 Views for a scan are rendered with a near plane of 0.05 m, as VRChat's camera has: with a wider one a wall near
 the eye is clipped on the screen while the bake keeps it. A grid of spots on whole or half metres can lie on the
 corners of Umbra's view cells, where an answer flips between cells: shift it by some centimetres.
+
+## Never seen
+
+What no player ever sees costs download and draw time for nothing. `world/seen_scan` says what that is.
+
+At every spot it is given, six square views are rendered, a cube round the eye. In them every judged thing draws
+its own number, every other opaque thing draws black and hides what is behind it, and what is cut out or
+see-through hides nothing. For each thing the answer and the `report` file hold: from how many spots it shows, its
+most pixels in one view, the spot and the view (north, south, east, west, up, down) where that is, its pixels in
+all, and how much draws it (`drawn`: renderers, or faces of a part). A thing that is never seen is a candidate to
+remove; one seen by a handful of pixels is worth a look from its best spot.
+
+Three ways to say what is judged, in any mix:
+
+- `things: [{name, paths}]`: every mesh renderer under the paths draws the thing's number.
+- `under: [paths]`: every LOD group below is a thing, and every mesh renderer that belongs to no LOD group.
+- `parts: [{renderer, submesh, things: [{name, rect: [x0, z0, x1, z1]}]}]`: the faces of one mesh, for a mesh that
+  holds many buildings. A thing's footprint is a rectangle on the ground, also as `{centre: [x, z], half: [x, z],
+  yaw}` when it is turned. A face belongs to the footprint that the point 5 cm behind its centre lies over (`behind`):
+  a wall stands on the edge of its footprint, and on a neighbour's where two buildings touch. Where several
+  footprints hold the point the smallest takes the face, where none does the nearest. Every face gets corners of
+  its own, so no number blends into a neighbour's.
+
+In doubt a thing counts as seen:
+
+- Of a LOD group the nearest level is drawn.
+- What moves must be named, since the views draw it where it rests: `hidesNothing` (paths) and `movingShaders`
+  (parts of shader names) take renderers out of the views.
+- The spots are the caller's: eye positions along the routes and in the rooms, as dense as the world's players
+  move, none of them inside a wall (`world/occlusion_inside`). A spot nobody thought of is a view nobody judged.
+
+A view counts the pixels whose centres a thing covers: a face of 1 m2 at 10 m is 12 x 12 pixels of a 256 pixel
+view. `size` sets the view's width; `picture` writes the six views of the first spot side by side, every number in
+a colour of its own, black what hides, grey what is empty. **OTT Labs > World Tools > Never Seen > Judge The
+Selection From The Scene View** runs it for the selected objects from the Scene view's eye.
+
+The scene is left as it was: the judged renderers are switched off while their numbered copies stand in for them,
+and switched on again.
 
 ## Frame cost
 
