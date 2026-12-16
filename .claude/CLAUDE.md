@@ -269,8 +269,8 @@ stand-in and not the mesh it stands for.
 
 ## Sky and reflections
 
-A cubemap in use as the scene's reflection is never written in place: the bake deletes the asset and creates it anew (the GUID stays, since
-the meta file is written again with the record), and `world/sky_apply` puts the new object on the scene. Stale goes by the record in the
+A cubemap in use as the scene's reflection is never written in place: the bake deletes the asset and creates it anew (the GUID stays: two bakes
+into one path give the same one), and `world/sky_apply` puts the new object on the scene. Stale goes by the record in the
 cubemap's meta `userData` (`sky ` and a hash of the material's JSON and the shaping settings); file times are the fallback for a cubemap
 without one, and a checkout turns them round. A test that calls a world's old sky step runs that step's real bake when the cubemap is
 stale: look at what the old entry point writes before calling it. The probe endpoints have no settings: a world's places come from its own
