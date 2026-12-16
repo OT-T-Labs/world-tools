@@ -84,4 +84,7 @@
   `world/combine_inspect` (placed props merged by cells into LOD groups, a submesh a material, where their light and
   reflections stay what they were; the sources off and out of a build, and back by the record), the menu OTT Labs >
   World Tools > Static Combine, and the static combine settings asset.
+- **Diet**: `world/diet_meshes` (generated meshes marked not readable where nothing needs them readable),
+  `world/diet_mips` (the scene's textures on Kaiser mipmaps), `world/shader_variants` (a shader's variants compiled as a
+  build compiles them), the menu OTT Labs > World Tools > Diet, and the diet settings asset.
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.

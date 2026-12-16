@@ -99,6 +99,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/renderer_inventory` | Every renderer of the scene as a line of a tab-separated file |
 | `world/release_gate` | What stops a test build, what is listed, what stops a public upload: the editor, the SDK, the audits with a world's waivers, a world's own checks |
 | `world/combine_plan`, `world/combine_apply`, `world/combine_revert`, `world/combine_state`, `world/combine_inspect` | Static props merged by cells: what would merge, the merge, the way back, whether it is applied, and looks into it |
+| `world/diet_meshes`, `world/diet_mips`, `world/shader_variants` | Before a build: generated meshes marked not readable, the scene's textures on Kaiser mipmaps, a shader's variants compiled as a build compiles them |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -697,6 +698,22 @@ every one back.
   gone. `world/combine_inspect {what, fragment, tolerance}` gives a text: `probes` (what lights a source and its cell), `coverage` (how the
   renderers without a lightmap take their light), `lod_heights`, `lod_reference` (LOD groups whose reference point lies away from their
   renderers), `cell_lod` (a merged cell's levels against its sources').
+
+## Diet
+
+What a build carries without need, and one check that belongs before a build. **OTT Labs > World Tools > Diet**.
+
+- **Mark Those Meshes Not Readable** (`world/diet_meshes`): the mesh assets (`.asset` files) in the settings' `meshFolders` are marked not
+  readable where nothing needs them readable. A build stores such a mesh's normals, tangents and uv0, uv2 and uv3 at half precision and keeps
+  no second copy of it in memory. Left readable: a mesh that a MeshCollider of the open scene uses, and a mesh whose uv0, uv2 or uv3 reach
+  beyond `halfUvLimit` (8 by default: further out a half float no longer holds a texel). Editor code reads a mesh that is not readable all the
+  same, and tools that write meshes write them readable, so the step belongs right before a build; a world can call it from a build callback.
+  `{write: false}` counts.
+- **Set Them To The Kaiser Filter** (`world/diet_mips`): the textures under Assets that the open scene uses, have mipmaps and make them with the
+  Box filter are set to Kaiser and imported again, which the VRChat SDK asks for. `{write: false}` lists them.
+- `world/shader_variants {shader, sets}` compiles a shader's variants as a Windows build does (Direct3D 11), every pass, vertex and fragment,
+  for each keyword set (`|` between sets, a space between keywords, an empty set for none). An error in a variant the editor never drew shows
+  only in a build's log, where that variant then draws the error shader. A set that does not compile fails in both stages.
 
 ## Frame cost
 
