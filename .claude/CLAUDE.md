@@ -43,7 +43,8 @@ Using it is in `README.md`.
 | Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset` |
 | Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
 | Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
-| Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light (the probe tool will use the same rule) |
+| Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
+| Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
 | Checks | `Tools~/check_comments.py` |
@@ -130,10 +131,15 @@ Using it is in `README.md`.
   `ownLight` and `flatAmbient` for its settings asset come from a first run of the two endpoints there, with
   `write: false`). Not in the package yet: `LightVolumeMaterials.Convert` (every probe-lit renderer on Bakery/Standard
   or Unity's Standard gets a copy of its material on `OTT Labs/Standard LV`) and `LightVolumesBuilder.Build` (the
-  set-up of the volumes from a list of boxes, which OTT City Streets has in its `CityLighting.Volumes`). VRC Light
-  Volumes finds one set-up an editor session and collects every volume of every loaded scene, so a set-up made from
-  nothing cannot be tried in a scratch scene beside a world's: that endpoint needs a project or a scene of its own
-  to be checked in.
+  set-up of the volumes from a list of boxes, which OTT City Streets has in its `CityLighting.Volumes`). VRC Light Volumes
+  finds one set-up an editor session and collects every volume of every loaded scene, so a set-up made from nothing
+  cannot be tried in a scratch scene beside a world's: that endpoint needs a project or a scene of its own to be
+  checked in.
+  Its probe tool (`Assets/Cyrus/Editor/ProbePlacement.cs`, driven by `Docs/Rendering/tools/mlp_probes.py`) is the
+  package's algorithm. For its settings asset: group `MLP Combined Volume`; area the box (-15.5, -3.3, -6.5) to
+  (12.5, 14.7, 20.5), which its tool uses only while the group has no probes (the package always counts the
+  settings' boxes as well as the probes); margin 1; layer mask 1; proxy root `__MLP Solid Proxies`; void shell
+  `Apartment Extension/Elevator Shaft`; light radius 0.25 (what its driver passes).
 
 ## When you add or change an endpoint
 

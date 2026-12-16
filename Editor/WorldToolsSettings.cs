@@ -20,6 +20,7 @@ namespace OTTLabs.Editor.World
             ["vertex_ao"] = typeof(WorldVertexAOSettings),
             ["light_volumes"] = typeof(WorldLightVolumesSettings),
             ["atlas"] = typeof(WorldAtlasSettings),
+            ["probes"] = typeof(WorldProbesSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>
@@ -153,6 +154,7 @@ namespace OTTLabs.Editor.World
             switch (p.propertyType)
             {
                 case SerializedPropertyType.Integer: return p.longValue;
+                case SerializedPropertyType.LayerMask: return p.intValue;
                 case SerializedPropertyType.Boolean: return p.boolValue;
                 case SerializedPropertyType.Float:   return R(p.floatValue);
                 case SerializedPropertyType.String:  return p.stringValue;
@@ -199,6 +201,7 @@ namespace OTTLabs.Editor.World
                 switch (p.propertyType)
                 {
                     case SerializedPropertyType.Integer: p.longValue = v.Value<long>(); return null;
+                    case SerializedPropertyType.LayerMask: p.intValue = v.Value<int>(); return null;
                     case SerializedPropertyType.Boolean: p.boolValue = v.Value<bool>(); return null;
                     case SerializedPropertyType.Float:   p.floatValue = v.Value<float>(); return null;
                     case SerializedPropertyType.String:  p.stringValue = v.Type == JTokenType.Null ? "" : v.ToString(); return null;

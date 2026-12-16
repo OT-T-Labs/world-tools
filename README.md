@@ -66,6 +66,9 @@ A world's own shaders may include the package's files by their path, for example
 | `world/light_volumes_coverage` | Where the light volumes light alone: at a point, at a renderer's vertices |
 | `world/light_volumes_probes` | Light probes only on the renderers the volumes do not light alone |
 | `world/light_volumes_shaders` | Every shader in the scene and where its ambient light comes from; the ones that read no volume |
+| `world/probes_prepare` | Before a light probe calculation: proxy colliders for the solids the calculation would not see |
+| `world/probes_restore` | After it: the proxies removed |
+| `world/probes_clean` | Remove the probes inside closed geometry, in closed shells and on light meshes |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -82,8 +85,8 @@ One asset a tool, anywhere under `Assets`. Create it with **Assets > Create > OT
            "nearArea": { "x": -50, "y": -50, "width": 100, "height": 100 } } }
 ```
 
-An asset reference is written as the asset's path. An endpoint of a tool finds the only settings asset of its kind;
-with several, `settings` names the one to use.
+An asset reference is written as the asset's path, a vector as an array (`[x, y, z]`), a layer mask as its number.
+An endpoint of a tool finds the only settings asset of its kind; with several, `settings` names the one to use.
 
 ## Atlas
 
@@ -282,6 +285,31 @@ with their probes off, and where its ambient light comes from:
 `clean` is false with a shader of the last kind (`withoutLightVolumes`) or with a material whose `_LightVolumes`
 switch is off (`switchedOffOn`). Use it as a gate before a build. A new shader that glows by itself goes into
 `ownLight` with its reason; anything else that fails gets the volumes.
+
+## Light probes
+
+A probe calculation (Magic Light Probes) takes a collider for solid only when its object is static for the bake and
+on a layer of its mask, and it switches off every renderer that is not static while it runs. Furniture lit by
+probes, static pieces on other layers and objects whose collider is off are free space to it: they get probes
+inside them, and a lightmapper bakes those black. Its probes near surfaces, in corners and on edges are never
+checked against geometry at all.
+
+1. **Light Probes > Make Solid Proxies** (`world/probes_prepare`): a proxy collider for every opaque renderer the
+   calculation would not see (the solids are those of the light volume refill: active, opaque, no light mesh,
+   nothing tagged EditorOnly), under one root that is never saved with the scene. Nothing on the real objects
+   changes.
+2. Calculate the probes.
+3. **Remove Solid Proxies** (`world/probes_restore`): the proxies go, and the physics switch for back faces returns
+   to the project's value (the calculation leaves it on).
+4. **Clean** (`world/probes_clean`): the probes of the settings' group that sit inside closed geometry (four or more
+   of the six axis rays meet a back face first), inside a closed shell the settings name (a shaft nobody enters:
+   from inside, its walls face the probe), or within `lightRadius` of a mesh that emits into the bake are removed.
+   `{write: false}` changes nothing and lists what would go, with the solid or the lamp each probe goes for
+   (`list` sets how many entries the answer holds).
+
+The settings name the group (a part of its name), the boxes probes are calculated in (`area`, or a JSON file
+`{probeVolumes: [{min, max}]}`), the calculation's layer mask, the closed shells and the radius round a light mesh.
+Solids count in the box round those boxes and the group's probes, `margin` metres wider on every side.
 
 ## From a world's own editor scripts
 

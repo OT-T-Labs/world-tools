@@ -32,3 +32,7 @@
   shader in the scene and where its ambient light comes from; a gate for the ones that read no volume), with their
   menu items and the settings' `probePaths`, `ownLight` and `flatAmbient`. For editor scripts:
   `OTTLabs.WorldTools.LightVolumeCoverage` (`Usage`, `Share`, `AtVertices`).
+- **Light probes**: `world/probes_prepare`, `world/probes_restore`, `world/probes_clean`, the menu OTT Labs > World
+  Tools > Light Probes, and the light probes settings asset: proxy colliders for what a probe calculation would not
+  take for solid, and the probes inside closed geometry, in closed shells and on light meshes removed.
+- **Settings**: a layer mask is read and written as its number.
