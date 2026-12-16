@@ -87,4 +87,8 @@
 - **Diet**: `world/diet_meshes` (generated meshes marked not readable where nothing needs them readable),
   `world/diet_mips` (the scene's textures on Kaiser mipmaps), `world/shader_variants` (a shader's variants compiled as a
   build compiles them), the menu OTT Labs > World Tools > Diet, and the diet settings asset.
+- **Build and upload**: `world/test_build_start` and `world/test_build_status` (a local test build by the VRChat SDK),
+  `world/upload_plan` (what an upload would send, read-only), the menu item OTT Labs > World Tools > Build > Upload
+  World... (the upload, which no endpoint starts), the build and upload settings asset, and the assembly
+  `OttLabs.WorldTools.Sdk.Editor` for what touches the VRChat SDK (Worlds SDK 3.11.0-beta.3 or newer).
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.

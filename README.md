@@ -100,6 +100,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/release_gate` | What stops a test build, what is listed, what stops a public upload: the editor, the SDK, the audits with a world's waivers, a world's own checks |
 | `world/combine_plan`, `world/combine_apply`, `world/combine_revert`, `world/combine_state`, `world/combine_inspect` | Static props merged by cells: what would merge, the merge, the way back, whether it is applied, and looks into it |
 | `world/diet_meshes`, `world/diet_mips`, `world/shader_variants` | Before a build: generated meshes marked not readable, the scene's textures on Kaiser mipmaps, a shader's variants compiled as a build compiles them |
+| `world/test_build_start`, `world/test_build_status`, `world/upload_plan` | A local test build by the VRChat SDK, and what an upload would send. The upload itself is a menu item and has no endpoint |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -714,6 +715,29 @@ What a build carries without need, and one check that belongs before a build. **
 - `world/shader_variants {shader, sets}` compiles a shader's variants as a Windows build does (Direct3D 11), every pass, vertex and fragment,
   for each keyword set (`|` between sets, a space between keywords, an empty set for none). An error in a variant the editor never drew shows
   only in a build's log, where that variant then draws the error shader. A set that does not compile fails in both stages.
+
+## Build and upload
+
+**OTT Labs > World Tools > Build**. The settings asset names the world's scene, what VRChat is told about the world (for a new one its name,
+description, picture, capacity and tags; at every upload the AI usage disclosure and its details text) and two record files.
+
+- **Start A Local Test Build** (`world/test_build_start`): the VRChat SDK's own build of the open scene. No client is launched and nothing is
+  uploaded. It is refused in play mode, while a build runs, with another scene open than the settings', with unsaved changes, and while the SDK
+  panel has no builder (it must be logged in; the tools never handle credentials). The call answers at once and the editor is then blocked while
+  the SDK builds: wait for the bundle file, then ask `world/test_build_status` (`idle`, `building`, `done` with the bundle's path, `failed` with
+  the SDK's message).
+- The record of builds (`buildsFile`) is a world's to write, after its release gate: a JSON list whose entries have `stamp`, `commit`, `sha256`,
+  `mb`, `errors`, `upload_blockers` and `shader_errors_after_build`. It ties a bundle to the gate that ran before it.
+- **Say What An Upload Would Send** (`world/upload_plan`) is read-only: nothing is uploaded and VRChat is not asked. It checks the AI usage
+  disclosure, the open scene, the scene's one PipelineManager, and the SDK's last build of this editor session against the record of builds:
+  the bundle must stand there by its SHA-256, without gate errors and without shader errors after the build. For a new world it checks the
+  name, the picture and the capacity.
+- **Upload World...** is a menu item and nothing else: no endpoint starts an upload, so a person does. It runs the same checks, asks VRChat
+  for the world, refuses another account's world and a public world while the build has upload blockers, shows what it will send and waits for
+  a click. It saves a changed AI usage disclosure to the world first, sends the SDK's last build, saves the scene when a new world got its ID,
+  and appends a line to the uploads' record (`uploadsFile`) however it ends.
+- What touches the VRChat SDK lies in an assembly of its own (`OttLabs.WorldTools.Sdk.Editor`), compiled where the Worlds SDK is 3.11.0-beta.3
+  or newer. Elsewhere the three endpoints answer that it is missing, and every other tool works.
 
 ## Frame cost
 

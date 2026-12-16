@@ -60,6 +60,7 @@ Using it is in `README.md`.
 | Release gate | `Editor/Gate/`: `WorldGateSettings` (the asset: the scene, the audits, the waivers, the world's checks as JSON), `WorldGate` (the editor's state, the checks, the audits read to their last finding, the waivers, the four lists), `WorldGateModule` (`world/release_gate` and the menu). The MCP server's endpoints are reached through its dispatcher by name |
 | Static combine | `Editor/Combine/`: `WorldCombineSettings` (the asset: the groups and their grid, the shaders that may merge, what marks a mover, the root, the mesh folder, the record), `WorldCombine` (the members, the cells, the light and reflection tests, the merged meshes and LOD groups, the record, the revert, the state, the inspections; its entries run by the settings `Use` names), `WorldCombineModule` (the `world/combine_*` endpoints and the menu) |
 | Diet | `Editor/Diet/`: `WorldDietSettings` (the asset: the mesh folders, the uv limit), `WorldDiet` (meshes marked not readable, the scene's textures set to Kaiser mipmaps, a shader's variants compiled for a build), `WorldDietModule` (`world/diet_meshes`, `world/diet_mips`, `world/shader_variants` and the menu) |
+| Build and upload | `Editor/Build/`: `WorldBuildSettings` (the asset: the scene, the world on VRChat, the AI usage disclosure, the records), `WorldBuildModule` (`world/test_build_start`, `world/test_build_status`, `world/upload_plan`, the menu; it reaches the SDK assembly by name). `Editor/Sdk/` is the assembly `OttLabs.WorldTools.Sdk.Editor`, the only code that references the VRChat SDK: `WorldSdkBuild` (the test build), `WorldSdkUpload` (the plan, and the upload as a menu item) |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
 | Shaders | `Shaders/*.shader`, `Shaders/*.cginc` |
@@ -254,6 +255,14 @@ stand-in holds positions and triangles only, has no occludee flag (an EditorOnly
 list of renderers a build then misses), and its line of the fingerprint ends with a hash of its mesh, since an
 opening does not show in the bounds. The inside probe and the blockers go by the occluder flag, so they see the
 stand-in and not the mesh it stands for.
+
+## Build and upload
+
+An upload is started by a person, from the menu, and no endpoint, script or agent starts one: `WorldSdkUpload` has no public method that
+uploads, and none is to be added. What an agent can do is read the plan. The upload cannot be tried without uploading: a change to it is
+checked by the plan's text, by reading, and by the person's next upload. EditorCore's module types are internal and open to the main
+assembly's name only, so the module lies in the main assembly and calls the SDK assembly's public statics by reflection; the SDK assembly
+sees the settings class, which is public. A local test build saves nothing itself but refuses unsaved changes: a world's script saves first.
 
 ## Never seen
 

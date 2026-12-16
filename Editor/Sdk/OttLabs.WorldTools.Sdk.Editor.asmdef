@@ -1,0 +1,30 @@
+{
+  "name": "OttLabs.WorldTools.Sdk.Editor",
+  "references": [
+    "OttLabs.WorldTools.Editor",
+    "VRC.SDKBase",
+    "VRC.SDKBase.Editor",
+    "VRC.SDK3.Editor",
+    "UniTask"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "OTT_EDITOR_CORE_WORLD_TOOLS",
+    "OTT_WORLD_TOOLS_VRC_SDK"
+  ],
+  "versionDefines": [
+    {
+      "name": "de.ott-labs.editor-core",
+      "expression": "1.2.3",
+      "define": "OTT_EDITOR_CORE_WORLD_TOOLS"
+    },
+    {
+      "name": "com.vrchat.worlds",
+      "expression": "3.11.0-beta.3",
+      "define": "OTT_WORLD_TOOLS_VRC_SDK"
+    }
+  ]
+}
