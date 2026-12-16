@@ -25,6 +25,10 @@ Using it is in `README.md`.
 - Comments describe the code in the present tense: no world's name, no request, no date, no story of a change, no
   name of a script the file came from. `python Tools~/check_comments.py` lists what breaks this; it must pass before
   a release.
+- A behaviour in `Runtime/Udon` keeps the UdonSharp rules of the worlds: no `Update`, `FixedUpdate` or `LateUpdate`
+  (delayed events), no public fields (private with a getter), every method that is not a network call begins with
+  `_`, nothing synced unless it must be. It names no behaviour of a world: what follows it is a listener that gets
+  events. A method with parameters is exported under another name (`__0__SetRain`): only UdonSharp code calls it.
 - No en or em dashes; plain " - ". Commits say what the change does; no trailers. `main` is the release line: work
   on a branch, never push work in progress to `main`.
 
@@ -40,7 +44,8 @@ Using it is in `README.md`.
 | Window | `Editor/WorldToolsWindow.cs`: OTT Labs > World Tools > Overview |
 | Rain | `Editor/Rain/`: `WorldRainSettings` (the asset), `WorldRain` (blockers, stop maps, tile mesh, probe), `WorldRainModule` (the `world/rain_*` endpoints and the menu) |
 | Vertex AO | `Editor/VertexAO/`: `WorldVertexAOSettings` (the asset), `WorldVertexAO` (scope, targets, casters, records, the entry points), `WorldVertexAOBake` (rays, refinement, the mesh of a job), `WorldVertexAOWrite` (what a bake writes, and a bake against what is applied), `WorldVertexAOModule` (the `world/vertex_ao_*` endpoints and the menu) |
-| Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset` |
+| Weather | `Editor/Weather/WorldWeatherPreview.cs`: `world/weather_preview`, `world/weather_state`, the menu, and `WorldWeatherFlashReset`; `WorldWeatherSettings` (the asset) and `WorldWeatherDriver` (`world/weather_driver`: the driver on its object, filled from the settings; UdonSharp's editor is reached by name) |
+| Runtime | `Runtime/Udon/` (assembly `OttLabs.WorldTools.Udon`, with its UdonSharp assembly asset): `WorldWeather`, the weather driver, and its program asset. What the worlds' own behaviours call and follow |
 | Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
 | Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
 | Rain exposure | `Editor/Exposure/`: `WorldExposureSettings` (the asset: the wet materials with their dry twins, the measure), `WorldExposure` (the things, the rays against the rain tool's blockers, the materials, the report), `WorldExposureModule` (the `world/exposure_*` endpoints and the menu) |
@@ -163,6 +168,10 @@ Using it is in `README.md`.
   weight). Not in the package yet: its splash floor mask (`BakeSplashMask`: top-down, where rain reaches the
   balcony floor, bound to the splash materials), `MossSpots`, and its other wet tools (`WetMetal.cs`, `WetMoss.cs`,
   `WetFacadeLean.cs`, `WearMaskBaker.cs`, `WearBake.cs`).
+  Its weather is driven by its terminal (`TerminalApplication.sbn`, regions Rain, Weather and Storm), with the
+  same globals, values, fades and strike timing as the package's driver. When it moves, the terminal calls the
+  driver's `_SetRain`, `_SetStorm`, `_SetFog` and `_SetTraffic` and its ambience becomes a listener; the driver's
+  `setQualityGlobals` is off there, since its terminal sets `_UdonDepthOff` and `_UdonQuality` by its quality modes.
 
 ## When you add or change an endpoint
 

@@ -45,3 +45,7 @@
 - **Frame cost**: `world/frame_time`, `world/frame_census`, `world/frame_lods` and the menu OTT Labs > World Tools >
   Frame Cost: what a view costs to draw in the editor, what it has in its frustum, and a trial of LOD distances in
   play mode that keeps every group's size.
+- **Weather driver**: the UdonSharp behaviour `OTTLabs.WorldTools.Udon.WorldWeather` in `Runtime/Udon` (rain level,
+  storm, fog, traffic, lightning with a flash that cannot strobe, thunder; listeners get `_OnWeather`, `_OnTraffic`
+  and `_OnThunder`), `world/weather_driver`, the menu OTT Labs > World Tools > Weather Driver, and the weather
+  settings asset. The package depends on the VRChat Worlds SDK.

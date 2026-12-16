@@ -62,6 +62,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/vertex_ao_stats` | The AO stored on a renderer or in a box of the world |
 | `world/weather_preview` | Set the weather the shaders show in the editor, or clear it |
 | `world/weather_state` | The weather globals and what the shaders make of them now |
+| `world/weather_driver` | Put the weather driver (an UdonSharp behaviour) into the scene and give it the settings' values |
 | `world/atlas_report` | What the atlas manifest holds and what of it is built |
 | `world/atlas_build` | Build the atlas: the arrays, the table, the atlas materials and the rows' own materials |
 | `world/atlas_mesh` | Make the atlas mesh of a mesh: the rows of its slots in the vertex colour |
@@ -249,6 +250,28 @@ a look or a render, as if the state had stood for long: by `level` (`off`, `ligh
 `fogOn` and `trafficLevel`) or by the channels' own numbers; `clear` returns to the default. Nothing is saved.
 `world/weather_state` answers what the shaders see now. A lightning flash that a stopped play session left standing
 is taken back whenever the editor returns to edit mode.
+
+## Weather driver
+
+At run time the weather is one UdonSharp behaviour, `OTTLabs.WorldTools.Udon.WorldWeather` (`Runtime/Udon`). It sets
+the globals the package's shaders read (rain level, storm, fog, traffic, the lightning's flash), switches the rain's
+streaks and the fog's sheets, strikes at random intervals while the storm is on, and plays the thunder. Nothing is
+synced: every player has their own weather. It has no `Update`: delayed events only.
+
+- **Set it** from another behaviour: `_SetRain(0..3)` (off, light, heavy, storm rain), `_SetStorm(bool)`,
+  `_SetFog(bool)`, `_SetTraffic(0..1)`. Read `Rain`, `Storm`, `Fog`, `TrafficDensity`.
+- **Follow it**: a behaviour listed under `listeners` gets the event `_OnWeather` when the rain or the storm changes,
+  `_OnTraffic` when the traffic's density changes, and `_OnThunder` when thunder is due (`ThunderNear`,
+  `ThunderStrength` say which). With `listenersPlayThunder` the thunder is the listeners' to play; without a listener
+  it plays through the driver's own source.
+- **The flash is safe**: one peak that only decays, and no flash starts within a second of the one before,
+  whatever asked for it. The thunder of a strike whose flash was left out still plays.
+
+**OTT Labs > World Tools > Weather Driver > Set Up** (`world/weather_driver`) puts the behaviour on the object the
+weather settings name (made when missing) and fills it: how the world starts, the rain's renderers (the first two
+of the rain settings) with the winds and speeds of the rain material, the fog's sheets, the lightning's light, the
+thunder's source and takes, the listeners, and the two quality globals (`_UdonDepthOff`, `_UdonQuality`). `{write:
+false}` names the values that differ. Run it again after any of those objects was made anew.
 
 ## Vertex AO
 

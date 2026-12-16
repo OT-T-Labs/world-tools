@@ -11,6 +11,7 @@
   },
   "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.world-tools/0.1.0/de.ott-labs.world-tools-0.1.0.zip",
   "vpmDependencies": {
+    "com.vrchat.worlds": ">=3.7.0",
     "de.ott-labs.editor-core": "^1.2.3",
     "de.ott-labs.ott-vertex-drive": "^0.1.7",
     "red.sim.lightvolumes": "^2.1.3"
