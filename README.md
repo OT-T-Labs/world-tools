@@ -98,6 +98,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/size_limits` | The VRChat SDK's content size limits |
 | `world/renderer_inventory` | Every renderer of the scene as a line of a tab-separated file |
 | `world/release_gate` | What stops a test build, what is listed, what stops a public upload: the editor, the SDK, the audits with a world's waivers, a world's own checks |
+| `world/combine_plan`, `world/combine_apply`, `world/combine_revert`, `world/combine_state`, `world/combine_inspect` | Static props merged by cells: what would merge, the merge, the way back, whether it is applied, and looks into it |
 
 An endpoint that writes assets takes `write: false` where it says so: it then writes nothing and answers how its
 result would differ from what is there.
@@ -669,6 +670,33 @@ line of the answer. The first case whose conditions all hold (`equals`, `notEqua
 `{value}` is the answer and `{a.b}` a field of an endpoint's answer. A check that cannot be asked is an error, unless
 a case takes its answer, which then begins with `ERROR`. A check that is no JSON, or names no such level, refuses the
 gate.
+
+## Static combine
+
+Many placed props on the same few materials are as many draw calls. **OTT Labs > World Tools > Static Combine** merges them by cells and can put
+every one back.
+
+- The settings asset names the groups: an object the renderers lie under (`under`), parts of the path that take a renderer in or keep it out
+  (`include`, `exclude`), the grid (`cell` x `layer` x `cell` metres), the least number of placements that make a cell (`minMembers`), and `sizes`
+  that keep small things and large ones in cells of their own, so that a cell changes its level of detail where each of its placements would.
+- A member is an enabled, probe-lit mesh renderer whose materials are all on the settings' `shaders`, with none of the settings' `movers` on it
+  or above, held by no script, no light mesh, without a property block; and a placement merges whole or not at all (every level of its LOD group
+  qualifies).
+- A cell holds the placements of one grid cell that draw alike: probe and shadow settings, layer, the strongest reflection probe. A merged
+  renderer samples its light probes and blends its reflection probes once, for its own bounds, so a placement stays in a cell only where that
+  changes nothing one sees: the probes' share in its light (by the light volumes' coverage) times the change of ambient stays within 12 % of its
+  own, and the blend of reflection probes within 0.1. The rest keep their renderers.
+- **Merge The Props** (`world/combine_apply`): a cell becomes one LOD group under `outRoot` whose level n is one mesh of every placement's level
+  n, a submesh a material; it leaves a level only where its last placement would. The sources' renderers and LOD groups go off, and an object that
+  holds nothing else is tagged EditorOnly, so that no build carries it. The meshes lie in `meshFolder`, named by a hash of what they hold: an
+  existing one is reused and never written over, and the ones no cell uses are deleted. `recordPath` takes what was done.
+- **Put The Props Back** (`world/combine_revert`): by the record, each source as it was, prefab overrides too; the merged objects go. Whatever
+  reads the placed props runs reverted: a lightmap bake that skips EditorOnly objects, a tool that reads the sources.
+- **Say What Would Merge** (`world/combine_plan`) lists what was skipped and why and each group's cells, and changes nothing.
+  `world/combine_state` answers `not combined`, `combined`, or `stale: ...` when a recorded source is gone or drawn again or a merged object is
+  gone. `world/combine_inspect {what, fragment, tolerance}` gives a text: `probes` (what lights a source and its cell), `coverage` (how the
+  renderers without a lightmap take their light), `lod_heights`, `lod_reference` (LOD groups whose reference point lies away from their
+  renderers), `cell_lod` (a merged cell's levels against its sources').
 
 ## Frame cost
 

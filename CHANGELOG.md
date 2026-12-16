@@ -80,4 +80,8 @@
   shaders, the VRChat SDK, the OTT Labs MCP server's audits with a world's waivers, and a world's own checks, which
   are entries of the settings; every finding of an audit is read, past the 1,000 one answer lists), the menu OTT Labs
   > World Tools > Release Gate, and the release gate settings asset.
+- **Static combine**: `world/combine_plan`, `world/combine_apply`, `world/combine_revert`, `world/combine_state`,
+  `world/combine_inspect` (placed props merged by cells into LOD groups, a submesh a material, where their light and
+  reflections stay what they were; the sources off and out of a build, and back by the record), the menu OTT Labs >
+  World Tools > Static Combine, and the static combine settings asset.
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.

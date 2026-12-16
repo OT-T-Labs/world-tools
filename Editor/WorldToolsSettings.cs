@@ -29,6 +29,7 @@ namespace OTTLabs.Editor.World
             ["occlusion"] = typeof(WorldOcclusionSettings),
             ["size"] = typeof(WorldSizeSettings),
             ["gate"] = typeof(WorldGateSettings),
+            ["combine"] = typeof(WorldCombineSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>
