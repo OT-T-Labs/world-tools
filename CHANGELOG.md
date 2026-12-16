@@ -109,6 +109,11 @@
   several boxes, whole triangles only, a bare mesh for a collider), `world/mesh_cut_restore`, `world/mesh_split` (the
   triangles in a box as an object of their own that keeps the lightmap and gets its row in Bakery's storage),
   `world/mesh_split_proof`, the menu OTT Labs > World Tools > Mesh Surgery, and the mesh surgery settings asset.
+- **Scene hygiene**: `world/hygiene_editoronly` (subtrees that are provably bake or editor time only tagged EditorOnly,
+  by a scan of every reference of the scene), `world/hygiene_referrers`, `world/hygiene_inactive`,
+  `world/hygiene_leftovers` (hidden root objects tools left behind), `world/hygiene_channels` (meshes that lack a
+  channel their shader reads, by rules), the menu OTT Labs > World Tools > Scene Hygiene, and the scene hygiene
+  settings asset.
 - **Settings**: an asset reference written as a model file's path is the model, not the first of its parts.
 - **Sky**: a bake saves the materials it tells the horizon to, and no other asset.
 - **Progress**: every endpoint that can take long shows the editor's progress bar while it runs, with what it is at

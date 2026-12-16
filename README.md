@@ -102,6 +102,7 @@ A world's own shaders may include the package's files by their path, for example
 | `world/diet_meshes`, `world/diet_mips`, `world/shader_variants` | Before a build: generated meshes marked not readable, the scene's textures on Kaiser mipmaps, a shader's variants compiled as a build compiles them |
 | `world/test_build_start`, `world/test_build_status`, `world/upload_plan` | A local test build by the VRChat SDK, and what an upload would send. The upload itself is a menu item and has no endpoint |
 | `world/light_meshes`, `world/light_mesh_configure`, `world/light_mesh_pane`, `world/light_mesh_mlp`, `world/lights_in_box`, `world/light_probe_at` | Bakery light meshes: the scene's list, a renderer or a lit pane made one, its MLP Light, what lights a room, the probes' light at a point |
+| `world/hygiene_editoronly`, `world/hygiene_referrers`, `world/hygiene_inactive`, `world/hygiene_leftovers`, `world/hygiene_channels` | What a build carries for nothing: bake-time subtrees tagged EditorOnly, who references an object, inactive subtrees nothing can switch on, objects tools left behind; and the meshes that lack a channel their shader reads |
 | `world/mesh_cut`, `world/mesh_cut_restore`, `world/mesh_split`, `world/mesh_split_proof` | Boxes cut out of a mesh with everything its corners carry kept; the way back; the triangles in a box made an object of their own that keeps the lightmap; the proof that the parts are the whole mesh |
 | `world/foliage_build`, `world/foliage_sway`, `world/foliage_report` | The scene's growth from a generator's model: meshes with the four numbers the foliage shader reads, without the plants that nothing holds; the boxes against the wind; what the meshes carry |
 | `world/sky_apply`, `world/sky_bake`, `world/sky_state`, `world/reflection_probes_setup`, `world/reflection_anchors` | The sky on the scene with its fog, the reflection baked from the sky alone and whether it is stale; the reflection probes from a list of places, and which probe a renderer mirrors |
@@ -876,6 +877,41 @@ untouched. The settings asset names the folder the meshes are written to. The me
   `PROOF FAILED`.
 - The menu items work on the selection: the active object is what is cut or split, and every other selected object gives a box, the
   one its renderers and colliders fill.
+
+## Scene hygiene
+
+**OTT Labs > World Tools > Scene Hygiene**. What a scene carries into a build for nothing, and what it lacks. The settings asset names
+the component types that work at bake time or in the editor only, and the channels a shader reads from a mesh.
+
+- **Tag What Is Bake Time Only** (`world/hygiene_editoronly`): a build leaves out an object tagged EditorOnly. A subtree gets the tag only
+  when it is provably bake or editor time only:
+  - every component in it is an editor-time one: a type of the settings' `editorTypes` (Bakery's lights, portals and sectors, Magic Light
+    Probes, light probe groups, occlusion areas) or `editorNamespaces`, a Light that is Baked only, a renderer that is switched off and
+    its mesh filter;
+  - it holds at least one of them: an empty object stays, and so does what is above it, since it may be an anchor found by name;
+  - nothing that stays in the build references anything in it: every serialized object reference of every kept component of the scene
+    is read;
+  - no Animator or Animation stands over it: a clip binds by path, not by reference;
+  - the settings' `keep` does not name it.
+  Beside them: the trace points of a probe calculation (inactive, empty, by `tracePointMark` under a `tracePointOwner`), and the settings'
+  `leftovers` that are inactive and unreferenced. The topmost such objects get the tag. **Say What Could Be Tagged** (`write: false`)
+  changes nothing; the answer also counts what carries the tag by the first two names of its path, and lists the objects whose names
+  match `flagNames` with what keeps each in the build.
+- `ignoredReferrers` names component types whose references keep nothing: a record that lists objects and reads past the ones that are
+  gone, such as a baker's storage of what it baked. It is empty until a build has shown that for a type.
+- **Who References The Active Object** (`world/hygiene_referrers {object}`): the referrer, its component, the property and what it points
+  at, for the object and everything under it.
+- **List Inactive And Unreferenced Subtrees** (`world/hygiene_inactive`): nothing can switch them on, and they ship with their meshes. A
+  list to look at: what is kept on purpose stays, a leftover goes into the settings' `leftovers`.
+- **List Objects Tools Left Behind** (`world/hygiene_leftovers {remove}`): the root objects that are in no scene or carry hide flags,
+  which is where a tool's helper for a bake, a preview or a measurement stays when the tool does not take it away. The editor's own
+  helpers are in the list too. `remove` destroys the ones named, by their exact names.
+- **Check The Channels The Shaders Read** (`world/hygiene_channels`): by the settings' `channelRules`, each a shader's name (a `*` at the
+  end for any ending) and what a mesh must carry: `color`, `normal`, `tangent`, `uv0` to `uv7`, `uv1:4` for a uv of at least four
+  numbers. A channel a mesh lacks reads as zeros, a colour as white, and a uv of two numbers has a fourth of 1: the surface is then drawn
+  by values nobody wrote. The rules that come with the settings: `OTT Labs/Foliage` reads uv1 as four numbers, `OTT Labs/Standard LV
+  Atlas*` the colours, uv2 and uv3, `OTT Labs/Wet Metal` uv2 and uv3. A renderer's own vertex streams count as the mesh's. The text begins
+  with `ok` or `FAULT`: a check for a release gate.
 
 ## Frame cost
 

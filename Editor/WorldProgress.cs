@@ -75,6 +75,10 @@ namespace OTTLabs.Editor.World
             ["world/mesh_cut"] = ("Mesh surgery: cutting boxes out of a mesh", false),
             ["world/mesh_split"] = ("Mesh surgery: splitting an object", false),
             ["world/mesh_split_proof"] = ("Mesh surgery: the proof of a split", false),
+            ["world/hygiene_editoronly"] = ("Scene hygiene: what is bake time only", false),
+            ["world/hygiene_referrers"] = ("Scene hygiene: who references an object", false),
+            ["world/hygiene_inactive"] = ("Scene hygiene: inactive and unreferenced", false),
+            ["world/hygiene_channels"] = ("Scene hygiene: the channels the shaders read", false),
         };
 
         private const string OpenKey = "OttLabs.WorldTools.ProgressOpen";

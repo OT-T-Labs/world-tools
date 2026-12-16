@@ -65,6 +65,7 @@ Using it is in `README.md`.
 | Sky and reflections | `Editor/Sky/`: `WorldSkySettings` (the asset: the sky material, the cubemap, what is held while it bakes, the fog, the horizon's readers), `WorldSky` (the sky on the scene, the bake of the sky alone, the record of what a bake read, the state), `WorldReflectionProbes` (baked box probes from a list of places; which probe a renderer mirrors), `WorldSkyModule` (the `world/sky_*` and `world/reflection_*` endpoints and the menu) |
 | Foliage | `Editor/Foliage/`: `WorldFoliageSettings` (the asset: the model, the material, the root, the mesh folder, what holds a plant, the wind, the leaf sheet), `WorldFoliage` (an area's mesh from the model's, the plants that nothing holds, the scene's objects, the boxes against the wind, the report), `WorldFoliageModule` (the `world/foliage_*` endpoints and the menu) |
 | Mesh surgery | `Editor/Surgery/`: `WorldSurgerySettings` (the asset: the folder of the meshes, the split's margin), `WorldSurgery` (a mesh's channels in their forms; the cut along a box's faces, piece by piece; the way back; the subset of a mesh; the split with Bakery's storage rows by name; the proof), `WorldSurgeryModule` (the `world/mesh_*` endpoints and the menu, which reads boxes from the selection) |
+| Scene hygiene | `Editor/Hygiene/`: `WorldHygieneSettings` (the asset: the editor-time types, referrers that do not count, what is kept, the leftovers, the trace points' mark, the flag names, the channel rules), `WorldHygiene` (what is an editor-time component; who references whom; the taggable subtrees; the referrers of one object; inactive and unreferenced; hidden root objects; the channels by rule), `WorldHygieneModule` (the `world/hygiene_*` endpoints and the menu) |
 | Progress | `Editor/WorldProgress.cs`: the bar of a long step, its scopes, the table of the long endpoints, Cancel |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -250,6 +251,15 @@ Using it is in `README.md`.
   `Assets/Cyrus/Models/Colliders/Appartment Collider.asset`. Its box test is `Bounds.Contains`, whose limits are a
   float's rounding off the numbers given; the package compares with the numbers as given.
 
+  Its `Assets/Cyrus/Editor/EditorOnlyAudit.cs` is the package's `world/hygiene_editoronly`, `_referrers` and
+  `_inactive`, with the same rule. For its settings asset: the default types; `leftovers` `OtterApartment/Skyscraper`,
+  `OtterApartment/Skyscraper2`, `Lighting/Cube`, `Fog/Fog Sea Volume`, `Fog/Fog Wisps Volume`, `Fog/Fog Deck Mid
+  Volume`, `Fog/Fog Deck Low Volume`. Its audit leaves its combiner's sources to the combiner (by its recipe's
+  paths); the package needs no such list, since a merged source is tagged by the combine while it is merged and
+  draws while it is not. Not in the package: `OcclusionAreaTagTest` (it proved there that Unity's occlusion bake
+  reads a tagged area), `Roots` and `StaticFlags` (overviews). Its `SceneJanitor.cs` is `world/hygiene_leftovers`;
+  its lists of big, high and text-like objects were for one hunt and are not in the package.
+
 ## The bake chain
 
 `world/bake_run` only composes steps and hands them to `pipeline/run`; every step is an endpoint or a world's public
@@ -314,6 +324,15 @@ pieces thinner than that are dropped. A channel is written in the form the sourc
 makes a uv of four numbers whatever the source had, and `SetColors` with floats makes float colours of bytes. The split's proof lays the
 mesh into the first part's place: parts stand where the object stood, and a part that was moved fails the proof. Bakery's storage is
 reached by name (`ftLightmapsStorage`, its lists as `IList`); without Bakery a split writes no rows and says 0.
+
+## Scene hygiene
+
+The reference scan reads every serialized property of every kept component, which takes seconds in a scene of thousands of objects: it
+runs once a call and is shared by what the call asks. An empty leaf is never taggable and keeps what is above it from the tag: an anchor
+may be found by name. A reference from a component that is itself editor time keeps nothing. Whether a record's references count is a
+world's word (`ignoredReferrers`), given only after a build: a baker's storage lists every light of its last bake, and by the plain rule
+that keeps each of them in the build. A channel rule is tested with a mesh that lacks the channel: the check must find it. A renderer's
+`additionalVertexStreams` stand in for the mesh's channels, as the vertex AO writes its colours there.
 
 ## Progress
 
