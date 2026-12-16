@@ -120,8 +120,8 @@ namespace OTTLabs.Editor.World
             return list.OrderBy(x => x.path, StringComparer.Ordinal).ToList();
         }
 
-        // What stops rain: the rain tool's list, its near levels only.
-        private static List<(Renderer r, int sub)> Blockers(WorldRainSettings rain)
+        /// <summary>What stops rain: the rain tool's list, its near levels only.</summary>
+        internal static List<(Renderer r, int sub)> Blockers(WorldRainSettings rain)
         {
             var far = new HashSet<Renderer>();
             foreach (LODGroup lg in Object.FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))

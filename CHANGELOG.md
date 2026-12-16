@@ -39,3 +39,6 @@
 - **Rain exposure**: `world/exposure_scan`, `world/exposure_apply`, the menu OTT Labs > World Tools > Rain Exposure,
   and the rain exposure settings asset: every thing drawn by a material with a wet layer is asked by rays whether
   rain reaches it, and what none reaches is drawn by the material's dry twin.
+- **Wet mask**: `world/wet_mask_bake` and `world/wet_mask_probe`, the menu OTT Labs > World Tools > Wet Mask, and the
+  wet mask settings asset: the mask of `OTT Labs/Wet Facade` (moss, rain exposure, puddle depth, corners) baked from
+  the scene, in a uv set or over world x and z, compared with the mask on disk at every bake.

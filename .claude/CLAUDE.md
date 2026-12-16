@@ -44,6 +44,7 @@ Using it is in `README.md`.
 | Atlas | `Editor/Atlas/`: `WorldAtlasSettings` (the asset), `WorldAtlasManifest` (the manifest's classes, pieces and rows), `WorldAtlas` (arrays, table, materials, the build and the report), `WorldAtlasMesh` (a mesh's slots as rows, in the split and the plain form; the apply), `WorldAtlasModule` (the `world/atlas_*` endpoints and the menu) |
 | Light volumes | `Editor/LightVolumes/`: `WorldLightVolumesSettings` (the asset), `WorldLightVolumes` (the volumes, the kinds of voxels, the refill, one voxel), `WorldLightVolumesProbes` (the coverage endpoint and the probe pass, on `LightVolumeCoverage` of `Editor/Api/`), `WorldLightVolumesShaders` (the shader check), `WorldLightVolumesModule` (the `world/light_volumes_*` endpoints and the menu). VRC Light Volumes and Bakery are read by name: the assembly references neither |
 | Rain exposure | `Editor/Exposure/`: `WorldExposureSettings` (the asset: the wet materials with their dry twins, the measure), `WorldExposure` (the things, the rays against the rain tool's blockers, the materials, the report), `WorldExposureModule` (the `world/exposure_*` endpoints and the menu) |
+| Wet mask | `Editor/WetMask/`: `WorldWetMaskSettings` (the asset, one a mask), `WorldWetMask` (the texels of the surfaces, the rain's height buffers, corners, moss sources, the combine, the comparison with a file, the probe), `WorldWetMaskNoise` (the noise in world space), `WorldWetMaskModule` (`world/wet_mask_bake`, `world/wet_mask_probe`, the menu) |
 | Light probes | `Editor/Probes/`: `WorldProbesSettings` (the asset), `WorldProbes` (the area, the proxies for a calculation, the cleaning), `WorldProbesModule` (the `world/probes_*` endpoints and the menu). Bakery's light meshes are found by name |
 | Solids | `Editor/WorldSolids.cs`: what is solid geometry for a point of light; the light volume refill and the probe tool share the rule |
 | Comparing | `Editor/WorldToolsCompare.cs`: two meshes, two materials: what differs, for `write: false` and for leaving alone what would come out the same |
@@ -144,6 +145,19 @@ Using it is in `README.md`.
   It has no rain exposure tool: its wet surfaces are dried by room boxes and baked masks. When it moves, the
   package's exposure asks its scene for the first time; its pair would be its atlas's two materials, `Standard LV
   Atlas Wet` and `Standard LV Atlas`.
+  Its wet mask baker (`Assets/Cyrus/Editor/WetFacadeBaker.cs`) is the package's algorithm: on a test scene the two
+  give the same mask, byte for byte. For its settings asset: target `OtterApartment/Appartment Outside`, mapping
+  Uv0 (Uv1 while its facade is on tile pieces: `_UVSec` 1), size 2048, cell 0.04, dilate 12, `wallFootBelow` 13,
+  `ledgeAbove` 0.5; stains: its smoothness map's alpha from 0.62 over 0.25 (on tile pieces the macro map's blue,
+  from 0.343 over 0.714: the same threshold after its 0.5 + 0.35 b); its storm wind 1.8 at speed 13 is its rain
+  material's. Two differences to settle on its screen: what stops rain was every renderer under `OtterApartment`,
+  glass included, and is the rain settings' list in the package; corners asked the scene's own colliders and ask
+  mesh colliders of the solids in the package. Its moss sources come from its greenery's source pieces (uv2 and uv3
+  hold root and kind): an exporter to the JSON file is still to write (ivy leaf 0.18 / 1.6 / 0.035, ivy root 0.20 /
+  2.0 / 0.09, strand root 0.26 / 2.6 / 0.8, stem 0.10 / 2.5 / 0.15, planter foot 0.16 / 1 / 0.25 as radius / down /
+  weight). Not in the package yet: its splash floor mask (`BakeSplashMask`: top-down, where rain reaches the
+  balcony floor, bound to the splash materials), `MossSpots`, and its other wet tools (`WetMetal.cs`, `WetMoss.cs`,
+  `WetFacadeLean.cs`, `WearMaskBaker.cs`, `WearBake.cs`).
 
 ## When you add or change an endpoint
 

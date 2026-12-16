@@ -47,6 +47,8 @@ A world's own shaders may include the package's files by their path, for example
 | `world/rain_preview` | The stop maps as grey pictures |
 | `world/exposure_scan` | What the rain reaches, thing by thing: the share of its rain that arrives on each |
 | `world/exposure_apply` | The dry twin of the wet material on every thing no rain reaches |
+| `world/wet_mask_bake` | Bake a wet mask from the scene: moss, rain exposure, puddle depth, corners |
+| `world/wet_mask_probe` | Why a place of a wet mask is dry or wet: what stops each rain direction over it |
 | `world/vertex_ao_report` | What the vertex AO would take, why others are left out, what is applied |
 | `world/vertex_ao_apply` | Bake the vertex AO and apply it |
 | `world/vertex_ao_revert` | Take the applied AO off and delete its meshes |
@@ -201,6 +203,39 @@ a thing that is wet again loses its override. Both write the settings' report fi
 
 Run the apply after anything was placed or built anew, in the state the things stand in one by one: a mesh
 combiner's cell is judged as one thing, and its open share is not that of its parts.
+
+## Wet mask
+
+`OTT Labs/Wet Facade` reads one mask a material: **R** moss, **G** how much of the rain reaches the texel, **B** how
+early a floor floods, **A** how near a corner between floor and wall is. A black or missing mask is not neutral:
+it says no rain arrives anywhere. **OTT Labs > World Tools > Wet Mask > Bake** (`world/wet_mask_bake`) makes the
+mask of a set of surfaces from the scene. One settings asset a mask; a world with several names the asset.
+
+- **Layout** (`mapping`): the surfaces' first or second uv set, or world x and z over an `area`, seen from above
+  (a ground whose material turns its world position into the mask's uv). Seen from above, a texel belongs to the
+  face that looks up, and of two to the higher. `onlyMaterials` keeps the parts of a mesh that read the mask.
+- **G, exposure**: eight rain directions (the calm wind and the storm wind of the rain material, and six round the
+  calm one) each get a height buffer in "rain space", where a drop's whole way is one cell: the highest point of
+  what stops rain on that way. A texel is exposed to a direction when nothing on its way lies above it. What
+  stops rain is the rain settings' list, near levels only, below their top. `cell` is the buffers' resolution:
+  4 cm for a building, 8 cm for a street grid.
+- **A, corners**: a floor texel looks round for a wall within `floorCorner`, a wall texel down for the floor
+  within `wallFoot`; the nearer, the higher, squared. What makes corners is every solid near the surfaces, or what
+  `cornerPaths` name; the scene's own colliders are not asked.
+- **R, moss**: bumps at the sources of a JSON file (a plant's root, a leaf on a wall, a planter's foot; `down`
+  stretches one downward, as water runs), out of the corners, and in patches on exposed ledges and walls, broken up
+  by noise in world space.
+- **B, puddles**: two noise fields in world space (pools every `poolPeriod` metres with a ragged outline), the
+  corners, dried stains from a picture in the mask's layout, and the low spots of a JSON file; only on floors, and
+  only where the rain arrives.
+
+Bake again after the surfaces, what stands over them, the plants or the rain's wind changed. The answer always
+compares the bake with the mask on disk (or the file named in `compare`), texel by texel on the surfaces, and
+`{write: false}` writes nothing: that is the check of a mask made another way. `difference` writes a picture of
+where the two disagree about the exposure. A mask path outside `Assets` is written as a plain file.
+
+`world/wet_mask_probe {places: [[x, z], ...]}` answers why a place is dry: the point of the surfaces it lies on,
+and for each rain direction whether its drop arrives, and if not, which renderer stops it and how far above.
 
 ## Weather preview
 

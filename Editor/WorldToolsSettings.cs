@@ -22,6 +22,7 @@ namespace OTTLabs.Editor.World
             ["atlas"] = typeof(WorldAtlasSettings),
             ["probes"] = typeof(WorldProbesSettings),
             ["exposure"] = typeof(WorldExposureSettings),
+            ["wet_mask"] = typeof(WorldWetMaskSettings),
         };
 
         /// <summary>Every tool that has settings, with the assets of its type in the project.</summary>
