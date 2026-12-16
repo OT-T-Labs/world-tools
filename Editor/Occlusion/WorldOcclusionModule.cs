@@ -44,7 +44,9 @@ namespace OTTLabs.Editor.World
                 "Set what an occlusion bake reads, by the settings. Every renderer of the active scene: one whose bounds " +
                 "are hugeFrom metres long or longer loses both occlusion flags; one that the occluder rules name and " +
                 "whose materials are all solid becomes occluder and occludee; any other loses the occluder flag and " +
-                "keeps its occludee flag as it is. The Occlusion Area (a root object, EditorOnly) spans the settings' " +
+                "keeps its occludee flag as it is. One that the settings' neverCulled names (path prefixes) loses the " +
+                "occludee flag and is not culled by its box at run time either (Dynamic Occlusion off): what is seen " +
+                "through an opening the occluders' meshes do not have. The Occlusion Area (a root object, EditorOnly) spans the settings' " +
                 "volume, and Umbra's three values are the settings'. A scene that is so already is not touched; with " +
                 "write false nothing is changed and the answer lists what would be.",
                 Schema(null, Props(new JObject
@@ -52,7 +54,7 @@ namespace OTTLabs.Editor.World
                     ["write"] = Bool("Change the scene (default true)"),
                     ["list"]  = Int("How many renderers whose flags change the answer lists at most (default 30)"),
                 }))),
-                "{written, identical, occluders, occludees, flagsChanged, hugeCleared, hugeFrom, area{name, made, min[3], max[3], changes[]}, " +
+                "{written, identical, occluders, occludees, flagsChanged, hugeCleared, hugeFrom, neverCulled, neverCulledChanged, area{name, made, min[3], max[3], changes[]}, " +
                 "values{smallestOccluder, smallestHole, backfaceThreshold, changes[{name, from, to}]}, changed[{path, from, to}]}");
 
             yield return Returns(T("world_occlusion_state", "world/occlusion_state",

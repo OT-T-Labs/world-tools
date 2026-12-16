@@ -236,6 +236,13 @@ judged by rule (`WorldOcclusionProbe.First`), since the physics engine's order o
 is in the scene. The bake and the scan are tried in a small scene of their own, opened as the only scene: a wall,
 a thing behind it, and the wall then drawn by a material that shows nothing, which is a false cull on purpose.
 
+A renderer without the occludee flag is still culled: Unity tests its box against the occluders at run time
+(`Renderer.allowOcclusionWhenDynamic`, on by default), and that test fails where the occluders are not the truth
+(a floor whose hole is made in the stencil) and for a thin merged mesh along a wall. `neverCulled` switches it off
+for the renderers a world names, and the prepare step never switches it on: a world's own tools set it off for
+reasons of their own. It is no part of the fingerprint, since a bake does not read it. A scan with level views
+only misses what is seen through a floor: the poses a world gives look down and up too.
+
 ## Never seen
 
 A number is drawn exactly or the count is wrong: the number goes to the shader as a vector (a colour property is

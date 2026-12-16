@@ -54,6 +54,13 @@ namespace OTTLabs.Editor.World
             return false;
         }
 
+        private static bool NeverCulled(WorldOcclusionSettings s, string path)
+        {
+            foreach (string prefix in s.neverCulled ?? new string[0])
+                if (!string.IsNullOrEmpty(prefix) && path.StartsWith(prefix, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
         private static string Flags(StaticEditorFlags flags)
         {
             bool occluder = (flags & StaticEditorFlags.OccluderStatic) != 0, occludee = (flags & StaticEditorFlags.OccludeeStatic) != 0;
@@ -70,7 +77,7 @@ namespace OTTLabs.Editor.World
             if (string.IsNullOrEmpty(s.areaName)) return MCPEnvelope.Error("The settings name no area object (areaName)", McpReason.InvalidParams, false);
             Vector3 min = Vector3.Min(s.areaMin, s.areaMax), max = Vector3.Max(s.areaMin, s.areaMax);
 
-            int occluders = 0, occludees = 0, flagsChanged = 0, huge = 0;
+            int occluders = 0, occludees = 0, flagsChanged = 0, huge = 0, never = 0, neverChanged = 0;
             var changed = new JArray();
             foreach (Renderer r in Renderers())
             {
@@ -85,12 +92,33 @@ namespace OTTLabs.Editor.World
                 }
                 else if (Occludes(s, path, r)) flags |= Both;
                 else flags &= ~StaticEditorFlags.OccluderStatic;
+                // without the occludee flag Unity still culls a renderer by its box against the occluders while the
+                // world runs: a renderer that is never to be culled needs that switched off as well
+                bool uncullable = NeverCulled(s, path), byBox = uncullable && r.allowOcclusionWhenDynamic;
+                if (uncullable)
+                {
+                    flags &= ~StaticEditorFlags.OccludeeStatic;
+                    never++;
+                }
                 if ((flags & StaticEditorFlags.OccluderStatic) != 0) occluders++;
                 if ((flags & StaticEditorFlags.OccludeeStatic) != 0) occludees++;
-                if (flags == was) continue;
-                flagsChanged++;
-                if (changed.Count < list) changed.Add(new JObject { ["path"] = path, ["from"] = Flags(was), ["to"] = Flags(flags) });
-                if (write) GameObjectUtility.SetStaticEditorFlags(go, flags);
+                if (flags == was && !byBox) continue;
+                if (flags != was) flagsChanged++;
+                if (byBox) neverChanged++;
+                if (changed.Count < list)
+                    changed.Add(new JObject
+                    {
+                        ["path"] = path,
+                        ["from"] = Flags(was) + (byBox ? ", culled by its box at run time" : ""),
+                        ["to"] = Flags(flags) + (uncullable ? ", never culled" : ""),
+                    });
+                if (!write) continue;
+                if (flags != was) GameObjectUtility.SetStaticEditorFlags(go, flags);
+                if (byBox)
+                {
+                    r.allowOcclusionWhenDynamic = false;
+                    EditorUtility.SetDirty(r);
+                }
             }
 
             var areaChanges = new JArray();
@@ -139,7 +167,7 @@ namespace OTTLabs.Editor.World
                 StaticOcclusionCulling.backfaceThreshold = s.backfaceThreshold;
             }
 
-            bool identical = flagsChanged == 0 && areaChanges.Count == 0 && valueChanges.Count == 0;
+            bool identical = flagsChanged == 0 && neverChanged == 0 && areaChanges.Count == 0 && valueChanges.Count == 0;
             if (write && !identical) EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             return MCPJson.Ok(new JObject
             {
@@ -150,6 +178,8 @@ namespace OTTLabs.Editor.World
                 ["flagsChanged"] = flagsChanged,
                 ["hugeCleared"] = huge,
                 ["hugeFrom"] = s.hugeFrom,
+                ["neverCulled"] = never,
+                ["neverCulledChanged"] = neverChanged,
                 ["area"] = new JObject
                 {
                     ["name"] = s.areaName, ["made"] = made && write, ["min"] = OTTLabsMCPSceneUtil.Vec(min), ["max"] = OTTLabsMCPSceneUtil.Vec(max), ["changes"] = areaChanges,

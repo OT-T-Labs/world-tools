@@ -33,6 +33,12 @@ namespace OTTLabs.Editor.World
         [Tooltip("A renderer whose bounds are this long or longer, metres, carries no occlusion flag: it is never hidden as a whole")]
         public float hugeFrom = 150f;
 
+        [Header("Never culled")]
+        [Tooltip("Renderers that are never culled, named by what their hierarchy path begins with: they carry no occludee flag, and Unity does not cull them by their box " +
+                 "while the world runs either (Dynamic Occlusion off). Name what is seen through an opening the occluders' meshes do not have, such as a hole made in the " +
+                 "stencil, and a merged mesh that lies along the occluders' walls. Taking a name off the list does not switch that culling back on.")]
+        public string[] neverCulled = new string[0];
+
         [Header("Where eyes can be")]
         [Tooltip("The name of the root object that carries the Occlusion Area")]
         public string areaName = "Occlusion Area";

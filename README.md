@@ -516,6 +516,12 @@ a bake no longer fits the scene, and looks for what a bake hides wrongly.
   Occlusion Area, a root object tagged EditorOnly, spans the volume eyes can be in, and Umbra's three values are
   the settings'. A scene that is so already is not touched; **Compare Flags, Area And Values With The Settings**
   (`{write: false}`) lists what differs.
+  A renderer without the occludee flag is not exempt from culling: while the world runs, Unity tests its box
+  against the occluders (Dynamic Occlusion, on by default). What `neverCulled` names (what the hierarchy path
+  begins with) loses the occludee flag and has that test switched off. Name what is seen through an opening the
+  occluders' meshes do not have, such as a hole in a floor that is made in the stencil while the floor's mesh is
+  whole, and a merged mesh that lies along the occluders' walls. An occluder named there keeps occluding. A name
+  taken off the list does not switch the test back on.
 - **Say Whether The Bake Is Current** (`world/occlusion_state`): `missing` when the saved scene points at no baked
   data, `stale` when the scene is not what the recorded bake read, `current` otherwise. The fingerprint is a hash
   of every drawn renderer with an occlusion flag (path, flags, bounds to the centimetre), the areas and Umbra's
@@ -524,7 +530,9 @@ a bake no longer fits the scene, and looks for what a bake hides wrongly.
 - **Bake** (`world/occlusion_bake`): the prepare step, a save, Umbra's computation, a second save, the proof that
   the saved scene points at data this bake wrote, and the record with the bake's fingerprint.
 - `world/occlusion_scan {poses | posesPath, from, count, record}`: the false-cull scan. A world gives the poses,
-  since only it knows where its players stand: along a route, at spots in every room. A call takes a slice of at
+  since only it knows where its players stand: along a route, at spots in every room. Give each spot looking down
+  and up as well as level: a level view never looks into a hole in the floor or up a wall. What opens while the
+  world runs (a hatch, a lid) is scanned open too, from the eyes that look in. A call takes a slice of at
   most 400 poses and answers `next` and `done`: call again from `next` until done. Small views (`scanWidth` x
   `scanHeight`) are rendered with culling off and on by the OTT Labs MCP server's `audit/false_culls`, which must
   be installed. A view that differs is a hit and proves little: rain, water and flames move between two renders,
