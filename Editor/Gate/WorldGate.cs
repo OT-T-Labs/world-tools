@@ -225,8 +225,11 @@ namespace OTTLabs.Editor.World
 
         private sealed class Tally
         {
-            public string severity, rule, why, example, message = "";
+            public string severity, rule, example, message = "";
             public int count, waived;
+            // how many findings each waiver's reason covers, the reasons in the order they came up
+            public readonly List<string> reasons = new List<string>();
+            public readonly Dictionary<string, int> byReason = new Dictionary<string, int>();
         }
 
         // world/release_gate
@@ -298,7 +301,12 @@ namespace OTTLabs.Editor.World
                     if (why != null)
                     {
                         tally.waived++;
-                        tally.why = why;
+                        if (!tally.byReason.ContainsKey(why))
+                        {
+                            tally.byReason[why] = 0;
+                            tally.reasons.Add(why);
+                        }
+                        tally.byReason[why]++;
                     }
                     else if (tally.example == null)
                     {
@@ -309,7 +317,7 @@ namespace OTTLabs.Editor.World
                 foreach (Tally tally in by.OrderBy(t => t.severity != "error").ThenBy(t => t.rule ?? "", StringComparer.Ordinal))
                 {
                     int live = tally.count - tally.waived;
-                    if (tally.waived > 0) lists.notes.Add(tally.rule + ": " + tally.waived + " waived (" + tally.why + ")");
+                    foreach (string why in tally.reasons) lists.notes.Add(tally.rule + ": " + tally.byReason[why] + " waived (" + why + ")");
                     if (live == 0) continue;
                     string message = tally.message.Length > 160 ? tally.message.Substring(0, 160) : tally.message;
                     (tally.severity == "error" ? lists.errors : lists.warnings).Add(tally.rule + " x" + live + " (" + audit + "): " + tally.example + ": " + message);
