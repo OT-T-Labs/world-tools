@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (not released)
+## 0.1.0
 
 - **Shaders**: 27 shaders and their 25 include files in `Shaders/`: the Standard LV surface family, the material
   atlas, wet surfaces, rain and fog, sky, towers, traffic, signs, fire, steam, water, foliage. They keep the asset
@@ -122,3 +122,15 @@
 - **Progress**: every endpoint that can take long shows the editor's progress bar while it runs, with what it is at
   and how far in the longest steps, and a Cancel button on the release gate and the false-cull scan.
 - **Vertex AO**: the report's `namedByBehaviours.undecidedNames`.
+- **Vertex AO**: the settings' `copyEachPlacement` gives every placement a mesh copy of its own instead of one shared
+  mesh and a colour stream a placement, for a mesh combiner that leaves renderers with extra vertex streams alone.
+- **Shader switches**, each off or at the value that keeps what the shader drew before:
+  - `OTT Labs/Standard LV Atlas`: `_VertexShelter` (the rain shelter from the vertex colour's blue) and
+    `_DecalPullUV3` (the decal pull from uv3 z and w), for meshes whose colours and uv3 carry other data.
+  - `OTT Labs/Standard LV Transparent`: `_DIFFUSE_NOT_PREMULTIPLIED`, the diffuse added whole at any alpha.
+  - `OTT Labs/Wet Facade`, `OTT Labs/Shower Water` and `OTT Labs/Bath Steam`: `_LightVolumes` (off: the renderer's
+    light probe).
+  - `OTT Labs/Rooftop Fog`: `_FOG_ABOVE_ONCE` (the top or underside colour once for the stack) and `_SliceGap`.
+  - `OTT Labs/Shower Water`: `_TailDrift`, which way a streak's tail points along the drift.
+  - `OTT Labs/Bath Steam`: `_SOFT_CONTACT` (a soft contact with the depth texture) and `_EdgeOffset`.
+- **Wet Facade**: the splash rings are only worked out where a splash is set.
