@@ -32,6 +32,7 @@ namespace OTTLabs.Editor.World
             public int budgetVerts = 0;
             public bool outside = true;
             public string filter = "";
+            public bool copyEach = false;
         }
 
         private static Params ParamsOf(WorldVertexAOSettings s)
@@ -39,7 +40,7 @@ namespace OTTLabs.Editor.World
             return new Params
             {
                 radius = s.radius, strength = s.strength, floor = s.floor, bias = s.bias, rays = s.rays,
-                passes = s.passes, tau = s.tau, smooth = s.smooth, minEdge = s.minEdge, growth = s.growth,
+                passes = s.passes, tau = s.tau, smooth = s.smooth, minEdge = s.minEdge, growth = s.growth, copyEach = s.copyEachPlacement,
                 budgetUnder = string.Join(",", (s.budgets ?? new WorldVertexAOSettings.Budget[0])
                     .Where(b => !string.IsNullOrEmpty(b.pathContains))
                     .Select(b => b.pathContains + ":" + b.addedVertices.ToString(CI))),
@@ -255,14 +256,14 @@ namespace OTTLabs.Editor.World
         }
 
         // The renderers of one source mesh are a group: they share the first member's geometry lists, so an edge split
-        // for one is split for all, and each keeps its own shade. The shade at every vertex first; then, `passes` times,
+        // for one is split for all, and each keeps its own shade (with copyEach every renderer is a group of its own). The shade at every vertex first; then, `passes` times,
         // the middle of every edge longer than minEdge is traced and the edge is split where that differs from the
         // blend of its ends by more than tau on any member (the middle keeps its traced value). A group stops at
         // `growth` times its vertices and at its budget, the edges with the largest error first.
         private static void BakeGroups(List<Job> jobs, Params prm, int mask, StringBuilder log, int level)
         {
             long rays = 0;
-            var groups = jobs.GroupBy(j => j.src).Select(g => g.ToList()).ToList();
+            var groups = jobs.GroupBy(j => prm.copyEach ? (object)j : j.src).Select(g => g.ToList()).ToList();
             var groupOf = new Dictionary<Job, List<Job>>();
             var budget = new Dictionary<List<Job>, int>();
             foreach (var g in groups)

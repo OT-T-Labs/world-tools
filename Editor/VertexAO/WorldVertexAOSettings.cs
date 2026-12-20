@@ -70,6 +70,9 @@ namespace OTTLabs.Editor.World
         [Tooltip("A mesh that more renderers than this show takes no AO (a copy a placement would cost more than it shows). 0: no limit.")]
         public int maxShared = 0;
 
+        [Tooltip("Every placement gets a whole copy of its mesh, refined for itself, instead of one shared mesh and a colour stream a placement (for a mesh combiner that leaves renderers with extra vertex streams alone)")]
+        public bool copyEachPlacement = false;
+
         [Tooltip("Models that take AO however often they stand: a renderer counts when one of its three nearest ancestors has such a name")]
         public string[] alwaysModels = new string[0];
 

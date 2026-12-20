@@ -32,7 +32,8 @@ namespace OTTLabs.Editor.World
     /// Props are low in polygons, so the bake adds vertices where the shade bends (see the bake). A model placed once
     /// gets a copy of its mesh. A model placed more than once shares one mesh among its placements, refined for all
     /// of them, and each placement carries its own shade in a colour stream (MeshRenderer.additionalVertexStreams,
-    /// four bytes a vertex). The records file names every renderer, its source mesh and what was written for it.
+    /// four bytes a vertex); the settings' copyEachPlacement gives every placement a copy of its own instead. The
+    /// records file names every renderer, its source mesh and what was written for it.
     /// </summary>
     internal static partial class WorldVertexAO
     {
