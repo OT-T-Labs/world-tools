@@ -1,6 +1,6 @@
 {
   "name": "de.ott-labs.world-tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "OTT Labs World Tools",
   "description": "Shaders and editor tools for building VRChat worlds: the Standard LV surface family lit by VRC Light Volumes, the material atlas, wet surfaces, rain and weather, sky, foliage, signs and traffic shaders, with the tools that bake and check what they read. OTT Labs > World Tools; with the OTTLabs MCP Server installed, agents reach the same steps as world/* tools.",
   "unity": "2022.3",
@@ -9,7 +9,7 @@
     "name": "OT&T Labs",
     "url": "https://ott-labs.de"
   },
-  "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.world-tools/0.1.0/de.ott-labs.world-tools-0.1.0.zip",
+  "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.world-tools/0.1.1/de.ott-labs.world-tools-0.1.1.zip",
   "vpmDependencies": {
     "com.vrchat.worlds": ">=3.7.0",
     "de.ott-labs.editor-core": "^1.2.3",

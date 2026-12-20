@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1
+
+- **Vertex AO**: a refinement pass traces only the edges that no earlier pass traced. An edge traced and left whole
+  keeps its ends and its middle, so it is traced once instead of in every pass. Where the refinement goes deep, the bake
+  traces about half the rays (143 renderers at growth 12: 1.05 to 0.55 billion rays, 285 to 154 s); where most models
+  stop after the first pass, a few per cent (2,291 renderers at growth 4: 1.90 to 1.76 billion rays, 527 to 478 s).
+- **Vertex AO, changed result**: points of one pass that lie within 0.1 mm of each other are traced once, as the first
+  of them in the pass. With fewer points in a pass that is sometimes another of them, so a bake is not bit for bit the
+  one 0.1.0 makes; each version gives the same result every time. Measured on 143 renderers: of 1,012,647 original
+  vertices 99.95 % keep their shade exactly, 84 differ by more than 1/255, the largest by 10/255, and the mean is the
+  same.
+
 ## 0.1.0
 
 - **Shaders**: 27 shaders and their 25 include files in `Shaders/`: the Standard LV surface family, the material
