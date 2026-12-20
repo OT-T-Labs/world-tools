@@ -260,6 +260,9 @@ namespace OTTLabs.Editor.World
         // the middle of every edge longer than minEdge is traced and the edge is split where that differs from the
         // blend of its ends by more than tau on any member (the middle keeps its traced value). A group stops at
         // `growth` times its vertices and at its budget, the edges with the largest error first.
+        // An edge that a pass traced and left whole keeps its ends and its middle: it is traced once, not again in
+        // every later pass. A split edge is gone for good (its halves and the new edges have new vertices), and a
+        // group whose budget cut its splits short refines no further.
         private static void BakeGroups(List<Job> jobs, Params prm, int mask, StringBuilder log, int level)
         {
             long rays = 0;
@@ -273,6 +276,8 @@ namespace OTTLabs.Editor.World
                 foreach (Job j in g) groupOf[j] = g;
                 budget[g] = g.Max(j => j.budget);
             }
+            var traced = new Dictionary<List<Job>, HashSet<(int, int)>>();
+            foreach (var g in groups) traced[g] = new HashSet<(int, int)>();
             Progress("level " + level + ": the vertices", 0f);
             var req = new List<(Job j, int v)>();
             foreach (Job j in jobs) for (int i = 0; i < j.pos.Count; i++) req.Add((j, i));
@@ -287,6 +292,7 @@ namespace OTTLabs.Editor.World
                     Job h = g[0];
                     if (h.pos.Count >= h.startVerts * prm.growth || h.pos.Count >= budget[g]) continue;
                     var seen = new HashSet<(int, int)>();
+                    var done = traced[g];
                     var edges = new List<(int a, int b)>();
                     foreach (List<int> t in h.tris)
                         for (int k = 0; k < t.Count; k += 3)
@@ -294,11 +300,12 @@ namespace OTTLabs.Editor.World
                             {
                                 int a = t[k + e], b = t[k + (e + 1) % 3];
                                 if (a > b) { int x = a; a = b; b = x; }
-                                if (!seen.Add((a, b))) continue;
+                                if (!seen.Add((a, b)) || done.Contains((a, b))) continue;
                                 if (g.All(j => j.m2w.MultiplyVector(h.pos[a] - h.pos[b]).magnitude < prm.minEdge)) continue;
                                 edges.Add((a, b));
                             }
                     foreach (Job j in g) foreach (var (a, b) in edges) mids.Add((j, a, b));
+                    done.UnionWith(edges);
                 }
                 if (mids.Count == 0) break;
                 float[] mres = TracePoints(mids.Select(m => (m.j.W((m.j.pos[m.a] + m.j.pos[m.b]) * 0.5f), m.j.WN(m.j.nrm[m.a] + m.j.nrm[m.b]))).ToList(), prm, mask, ref rays);
