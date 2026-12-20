@@ -30,15 +30,15 @@ Shader "OTT Labs/City Traffic Glow"
     // Beams (6 head light cones, 7 the blimp's sweeping searchlights) are crossed quads in the vehicle's space, soft
     // across and along, with rain streaks in them; head light beams only near the viewer.
     //
-    // Two draws around the fog sheets (2026-10-02, user: "the traffic lights and lanes are drawn behind the fog"): an
-    // alpha sheet drawn after a light blends over it even from behind, and the Fog Sea slab (y -14..-3) lies right under
-    // the eye-level lanes (it took 20-23 % of the cars' light there). The City Traffic renderer carries this shader twice
+    // Two draws around the fog sheets, so the lights are not drawn behind the fog: an alpha sheet drawn after a light
+    // blends over it even from behind, and the Fog Sea slab (y -14..-3) lies right under the eye-level lanes (it takes
+    // 20-23 % of the cars' light there). The City Traffic renderer carries this shader twice
     // on its glow submesh (a third material renders the last submesh again): City Traffic Glow (_SeaSplit.x -1, queue
     // 2983, before the sea) draws the share of each car's light that the slab hides from the camera, City Traffic Glow
     // Above (_SeaSplit.x 1, queue 2988, after the City Fog and the wisps) the rest. The share is the part of the slab
     // between the camera and the car: 0 on the camera's side, 1 beyond it, linear through it, one value per car (fr.p),
     // so a car is drawn whole by one draw (a degenerate quad in the other) except while it crosses the slab. Cars below
-    // the sea (climbs, loops) keep the sea sheet over them exactly as before.
+    // the sea (climbs, loops) keep the sea sheet over them.
     // Each vehicle's lane data lives in _VDData (the build binds the mesh asset's lane texture; uv1.x = the vehicle's index).
 
     Properties
@@ -52,7 +52,7 @@ Shader "OTT Labs/City Traffic Glow"
         _BeamRange  ("Head Light Beam Range (m)", Float) = 260
         _TimeOffset ("Time Offset (s, preview)", Float) = 0
         _TimeOverride ("Time Override (s, > 0 freezes the traffic, preview)", Float) = 0
-        _TrafficDensity ("Traffic Density (share of vehicles shown; Apartment OS overrides)", Range(0, 1)) = 0.7
+        _TrafficDensity ("Traffic Density (share of vehicles shown; a world may override it per renderer)", Range(0, 1)) = 0.7
         _SeaSplit   ("Sea Split (x: 0 one draw, -1 the share behind the Fog Sea, 1 the rest; y slab top, z bottom)", Vector) = (0, -3, -14, 0)
         [Header(Haze and fog deck as the City Tower)]
         _HazeRange  ("Haze Range (m)", Float) = 850
@@ -63,7 +63,7 @@ Shader "OTT Labs/City Traffic Glow"
         [NoScaleOffset] _BreakTex ("Noise (RainCloudNoise): fog breaks and rain in the beams", 2D) = "gray" {}
         _Break      ("Breaks (tile m, threshold, softness, drift m/s)", Vector) = (300, 0.55, 0.06, 1.2)
         _BreakWind  ("Break Wind (xz)", Vector) = (0.35, 0, 0.15, 0)
-        [Header(Rain bands mirrored from City Rain Bands mat by RainBandSync)]
+        [Header(Rain bands mirrored from the rain bands material)]
         [NoScaleOffset] _NoiseTex ("Band Noise (RainCloudNoise)", 2D) = "gray" {}
         _WindDir     ("Band Wind Direction (xz)", Vector) = (0.35, 0, 0.15, 0)
         _RainAmount  ("Rain Band Opacity", Range(0, 1)) = 0.32
@@ -154,7 +154,7 @@ Shader "OTT Labs/City Traffic Glow"
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float t = trafficTime(_TimeOverride, _TimeOffset);
-                [branch] if (trafficOn(v.uv4.w) < 0.5)                  // thinned out: before the lane and frame maths (2026-10-31)
+                [branch] if (trafficOn(v.uv4.w) < 0.5)                  // thinned out: before the lane and frame maths
                 {
                     o.pos = float4(0.0, 0.0, 0.0, 1.0);
                     return o;

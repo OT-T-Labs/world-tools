@@ -22,9 +22,9 @@
 
 Shader "Hidden/OTT Labs/Rain Stop Height"
 {
-    // Editor only (RainFollow.BakeStopMaps, 2026-10-02): writes the world height of the surface into a float target. The
-    // bake views the scene along the rain's slanted path (a sheared top-down ortho), so with the depth test the target
-    // keeps the first surface a drop meets - where it dies. Both faces count (thin roofs, glass seen edge-on).
+    // Editor only (the rain's stop map bake, world/rain_stop_maps): writes the world height of the surface into a float
+    // target. The bake views the scene along the rain's slanted path (a sheared top-down ortho), so with the depth test
+    // the target keeps the first surface a drop meets - where it dies. Both faces count (thin roofs, glass seen edge-on).
     SubShader
     {
         Pass

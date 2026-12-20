@@ -1,5 +1,3 @@
-// COPY of WetMetalLayer.cginc of Cyrus Appartment, made by Docs/Scene/port_wet.py, with this world's edits of the wet layer
-// (SHADER_EDITS in that tool: what the rain reaches). Do not edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -22,69 +20,69 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The wet layer of "OTT Labs/Wet Metal" (2026-09-30, user: "all outside metal needs to get the same wet effect like the
-// walls and floors - the stair cases, the trussings; the drone port also needs a wet effect"): the Standard LV surface
+// The wet layer of "OTT Labs/Wet Metal" (outdoor metal: stairs, trusses, landing pads): the Standard LV surface
 // (same properties, lighting, light volumes, lightmapped MonoSH, door motion) plus a wet layer for metal in the rain:
 //  - water film: smoother, a little darker (metal has little diffuse to darken), streaky on walls, slowly running down
 //  - beads: round drops on flat tops, teardrops hanging on walls (Voronoi cells in the surface frame, spherical-cap
 //    normals, faded out by the pixel footprint so they never sparkle at a distance)
 //  - rivulets on walls and rain rings on flat tops, in step with the facade and the splash decals (WetCommon.cginc)
-//  - puddles on flat tops (_PuddleAmount, the drone pad) with flat water, dark and mirror-glossy, rings on top
-//  - dry indoors: up to four world boxes (_DryNMin / _DryNMax, w = on) keep the rooms dry, so a window frame or door
-//    leaf that is inside and outside at once only gets wet on its outside faces; undersides stay damp
+//  - puddles on flat tops (_PuddleAmount, a landing pad) with flat water, dark and mirror-glossy, rings on top
+//  - dry indoors: up to eleven world boxes (_Dry0Min / _Dry0Max to _Dry10Min / _Dry10Max; min.w = on, max.w = the width
+//    of the soft edge) keep the rooms dry, so a window frame or door leaf that is inside and outside at once only gets
+//    wet on its outside faces; undersides stay damp
+//  - the light form (_WETLITE, where a shader declares it): film and beads on one read of the noise; no running drops,
+//    no standing water, no rain rings
 // Nothing of it reaches the lightmap bake: the META pass sees the dry surface.
-// Wear (2026-10-02, user: "Facade Kit should also have wear and [tear] on the metal parts"): _MetalWear > 0 adds rust
-// patches (more on the tops and undersides, where water stays), rust runs down the walls, paint chips that show bare
-// steel with a rusty rim (_PaintChips, painted parts) and grime on the tops; rust is matte and dulls the rain film.
-// v2 (same day, user: "it still looks like paint running down, create a better generator for rust/wear"): noise blobs and
-// stripes across flat faces read as paint. Rust grows from where water and damage are: the kit's generator gives every
-// face its metric frame (uv2 = metres across / up the face, uv3 = its size; -1 = a cylinder strip, -2 = a disc cap), so
-// here the edges, corners and the bottom edge are exact. Painted edges rub through to bare steel; rust blooms from
-// edges and corners, pools along the bottom edge, pits the faces; below it thin translucent stains run down (a stain, not
-// paint: it tints what is under it). Galvanized steel (_Galvanized) gets white zinc rust on its faces. In every pass -
-// META included, so a bake sees the rusty albedo. "<name> Wet Worn" materials by WetMetal.cs, on the facade kit.
+// Wear: _MetalWear > 0 adds rust patches (more on the tops and undersides, where water stays), rust runs down the
+// walls, paint chips that show bare steel with a rusty rim (_PaintChips, painted parts) and grime on the tops; rust is
+// matte and dulls the rain film. Noise blobs and stripes across flat faces read as paint, so rust grows from where water
+// and damage are: the kit's generator gives every face its metric frame (uv2 = metres across / up the face, uv3 = its
+// size; -1 = a cylinder strip, -2 = a disc cap), so here the edges, corners and the bottom edge are exact. Painted edges
+// rub through to bare steel; rust blooms from edges and corners, pools along the bottom edge, pits the faces; below it
+// thin translucent stains run down (a stain, not paint: it tints what is under it). Galvanized steel (_Galvanized) gets
+// white zinc rust on its faces. In every pass - META included, so a bake sees the rusty albedo.
 
-// WetMetalLayer.cginc (2026-10-02, draw calls): the layer as a function over WetMetalParams, so OTT Labs/Standard LV
-// Atlas (_WET) draws Wet Metal materials as rows of its table; WetMetal.cginc is the shader's surface around it.
+// WetMetalLayer.cginc: the layer as a function over WetMetalParams, so OTT Labs/Standard LV Atlas (_WET) draws Wet Metal
+// materials as rows of its table (fewer draw calls); WetMetal.cginc is the shader's surface around it.
 
-#ifndef CYRUS_WET_METAL_LAYER_INCLUDED
-#define CYRUS_WET_METAL_LAYER_INCLUDED
+#ifndef WORLD_WET_METAL_LAYER_INCLUDED
+#define WORLD_WET_METAL_LAYER_INCLUDED
 
 #include "StandardLVLighting.cginc"
 #include "WetCommon.cginc"
-#include "WeatherState.cginc"       // OTT City Streets (round 119): the rain amount above heavy, for the beads' number
-#include "DoorAnim.cginc"           // CyrusDoorPatternShift: the wear and the water ride along on a sliding door leaf
+#include "WeatherState.cginc"       // the rain amount above heavy, for the beads' number (_BeadRain)
+#include "DoorAnim.cginc"           // DoorAnimPatternShift: the wear and the water ride along on a sliding door leaf
 
 float _Wetness, _WetDarken, _WetGloss, _UndersideWet, _FilmFlow;
 float _BeadDensity, _BeadSize, _BeadStrength, _BeadGloss;
 float _RivWidth, _RivStrength, _RivGloss;
 float _PuddleAmount, _PuddleDark, _PuddleGloss, _RippleStrength;
 float4 _Dry0Min, _Dry0Max, _Dry1Min, _Dry1Max, _Dry2Min, _Dry2Max, _Dry3Min, _Dry3Max;
-float4 _Dry4Min, _Dry4Max, _Dry5Min, _Dry5Max;   // OTT City Streets: boxes 4 and 5 (the lanes' cloths)
-float4 _Dry6Min, _Dry6Max, _Dry7Min, _Dry7Max;   // OTT City Streets: boxes 6 and 7 (Wash Court's cloth, the spawn alley's)
-float4 _Dry8Min, _Dry8Max, _Dry9Min, _Dry9Max, _Dry10Min, _Dry10Max;   // OTT City Streets: boxes 8 to 10 (the Lot's cloths on poles)
-// the vault's barrel (2026-10-20, the generated skyroof, VaultSpec.ApplyDryVault): box 1 then dries only what lies under
+float4 _Dry4Min, _Dry4Max, _Dry5Min, _Dry5Max;   // boxes 4 to 10: roofs in the open, e.g. tarps
+float4 _Dry6Min, _Dry6Max, _Dry7Min, _Dry7Max;   // (a box that is off costs one step() and gives 0)
+float4 _Dry8Min, _Dry8Max, _Dry9Min, _Dry9Max, _Dry10Min, _Dry10Max;
+// a faceted glass barrel vault over box 1: box 1 then dries only what lies under
 // the glass between the gables, or inside the side walls below the springing - the frame's caps, ridge, eaves and gable
 // sills outside the glass get wet. A = (axis x, axis y, radius of the facet corners, springing y), B = (gable z, gable z,
 // the east springing's angle, facets); A.z <= 0 = off (box 1 alone)
 float4 _DryVaultA, _DryVaultB;
 float _WetDebug;
-// OTT City Streets: a bead's glint of the light volumes' light. wm_glint: x = how much of a bead the pixel is, y = the
-// glint's lobe (GGX alpha); wm_glintN = the bead's normal in the world; _BeadGlintWidth = the least width of a glint
-// in pixels; wm_beadMirror = how much of a bead the surface's reflection shows (1 = the Appartment's bead, 0 = the
+// a bead's glint of the light volumes' light. wm_glint: x = how much of a bead the pixel is, y = the glint's lobe (GGX
+// alpha); wm_glintN = the bead's normal in the world; _BeadGlintWidth = the least width of a glint in pixels;
+// wm_beadMirror = how much of a bead the surface's reflection shows (1 = the bead's full normal and gloss, 0 = the
 // reflection runs on under it; the atlas shader sets it from its slider _BeadMirror before it calls the layer)
 float _BeadGlintWidth;
 static float wm_beadMirror = 1.0;
 static float2 wm_glint = float2(0.0, 0.0);
 static float3 wm_glintN = float3(0.0, 1.0, 0.0);
-// OTT City Streets (round 119): 1 = the number of beads follows the rain (0 = always the row's number)
+// 1 = the number of beads follows the rain (0 = always the row's number)
 float _BeadRain;
 float _MetalWear, _MetalRust, _PaintChips, _MetalGrime, _Galvanized, _BareSmoothness, _RustSmoothness, _ZincSpread;
 float4 _MetalRustTint, _BareColor;
 
 // The per-material values of the wet layer and the wear. OTT Labs/Wet Metal reads them from its uniforms
 // (WetMetalUniformParams); OTT Labs/Standard LV Atlas (_WET) from its table row, texels 8..15 in this order
-// (WetMetalRowParams, MaterialAtlas.cs writes them so).
+// (WetMetalRowParams; the atlas table's writer keeps this order).
 struct WetMetalParams
 {
     float wetness, wetDarken, wetGloss, undersideWet;              // texel 8
@@ -125,11 +123,12 @@ WetMetalParams WetMetalRowParams(float4 t8, float4 t9, float4 t10, float4 t11, f
     return p;
 }
 
-// 1 inside the box (soft 2 cm edge), 0 outside or when the box is off (min.w = 0)
+// 1 inside the box (soft edge, max.w wide, 2 cm at least), 0 outside or when the box is off (min.w = 0)
 float wm_inBox(float3 p, float4 mn, float4 mx)
 {
     float3 d = min(p - mn.xyz, mx.xyz - p);
-    // OTT City Streets: max.w = the width of the box's edge in metres (a tarp's hem; 0 = the Appartment's 2 cm)
+    // max.w = the width of the box's soft edge in metres, 2 cm at least (0 = 2 cm, right for a room's wall; a tarp's
+    // hem needs more, the rain slants in under it)
     return saturate(min(min(d.x, d.y), d.z) / max(mx.w, 0.02) + 0.5) * step(0.5, mn.w);
 }
 
@@ -157,12 +156,12 @@ float wm_outside(float3 p)
 {
     float box1 = wm_inBox(p, _Dry1Min, _Dry1Max);
     float vault1 = 0.0;
-    [branch] if (box1 > 0.0) vault1 = box1 * wm_inVault(p);              // (2026-10-31: ran on every wet-metal pixel)
+    [branch] if (box1 > 0.0) vault1 = box1 * wm_inVault(p);              // (the vault's test only inside box 1)
     float inside = max(max(wm_inBox(p, _Dry0Min, _Dry0Max), vault1),
                        max(wm_inBox(p, _Dry2Min, _Dry2Max), wm_inBox(p, _Dry3Min, _Dry3Max)));
-    inside = max(inside, max(wm_inBox(p, _Dry4Min, _Dry4Max), wm_inBox(p, _Dry5Min, _Dry5Max)));   // OTT City Streets
-    inside = max(inside, max(wm_inBox(p, _Dry6Min, _Dry6Max), wm_inBox(p, _Dry7Min, _Dry7Max)));   // OTT City Streets
-    inside = max(inside, max(wm_inBox(p, _Dry8Min, _Dry8Max), max(wm_inBox(p, _Dry9Min, _Dry9Max), wm_inBox(p, _Dry10Min, _Dry10Max))));   // OTT City Streets
+    inside = max(inside, max(wm_inBox(p, _Dry4Min, _Dry4Max), wm_inBox(p, _Dry5Min, _Dry5Max)));
+    inside = max(inside, max(wm_inBox(p, _Dry6Min, _Dry6Max), wm_inBox(p, _Dry7Min, _Dry7Max)));
+    inside = max(inside, max(wm_inBox(p, _Dry8Min, _Dry8Max), max(wm_inBox(p, _Dry9Min, _Dry9Max), wm_inBox(p, _Dry10Min, _Dry10Max))));
     return 1.0 - inside;
 }
 
@@ -183,9 +182,9 @@ float wm_edges(float4 F, out float bottom, out float corner, out float has, out 
 
 // A disc face frame (FaceSize.y = -2: the satellite dishes' bowls and rims, cylinder caps) carries one continuous plane
 // frame in metres, x along cross(up, n), y up the plane. Curved discs use it for the noise instead of the snapped wall
-// frame (2026-10-04, user: "the right sat dish is still showing some issue with the UV"): past wf_wallAxis's 21.6 deg snap
-// every facet of a bowl took its own frame, and the film, pits and rust jumped at the facet edges, with a seam where
-// the snap let go. The radius offsets the noise, so two discs of different sizes do not repeat each other.
+// frame: past wf_wallAxis's 21.6 deg snap every facet of a bowl would take its own frame, and the film, pits and rust
+// would jump at the facet edges, with a seam where the snap lets go. The radius offsets the noise, so two discs of
+// different sizes do not repeat each other.
 float2 wm_DiscFrame(float4 F)
 {
     return F.xy + F.z * float2(113.7, 71.3);
@@ -214,14 +213,14 @@ float wm_wear(inout SurfaceOutputStandardLV o, float3 P, float3 gN, float pxm, f
     bool disc = F.w < -1.5;                                                // a disc face frame: wm_DiscFrame
     bool flat = abs(up) > (disc ? 0.97 : 0.9);                             // tops AND undersides on world xz: on the wall
     float3 T = wf_wallAxis(gN);                                            // frame a downward face has one constant y, and
-    float2 mp = flat ? P.xz : (disc ? wm_DiscFrame(F) : float2(dot(P, T), P.y));   // its noise ran in long lines (user: "a long line")
+    float2 mp = flat ? P.xz : (disc ? wm_DiscFrame(F) : float2(dot(P, T), P.y));   // its noise would run in long lines
     float wallW = 1.0 - smoothstep(0.55, 0.75, abs(up));
     float amt = wp.metalWear;
     float bottom, corner, has, dim;
     float e = wm_edges(F, bottom, corner, has, dim);
     e = lerp(1e3, e, has);
     // breakup: a ragged outline (1-3 cm) and slow runs of wear along the edges - most of an edge stays sound. Its noises
-    // only near an edge (2026-10-31): farther than 8 cm from one and 22 cm above the bottom edge everything they feed (the
+    // only near an edge: farther than 8 cm from one and 22 cm above the bottom edge everything they feed (the
     // bare edge, edge rust, pool, zinc tide and seam) is exactly 0 - the defaults below reproduce those zeros
     float rag = 0.5, gate = 0.0, gateR = 0.0, gateC = 0.0;
     bool nearEdge = e < 0.08 || bottom < 0.22;
@@ -233,9 +232,8 @@ float wm_wear(inout SurfaceOutputStandardLV o, float3 P, float3 gN, float pxm, f
         gateC = step(0.5, wm_vnoise(mp * 1.3 + 9.9));
     }
     float band = 0.22 * dim;                                               // a thin slat or rail is no wide panel
-    // the patch noise (zinc bloom, grime, the rust's grain): two layers, no period (2026-10-02, user: "The pattern on the
-    // technical boxes on the roof is too repeating, i think its also the case for cable trussing" - the plain texture
-    // repeated every 43 cm across every face)
+    // the patch noise (zinc bloom, grime, the rust's grain): two layers, no period (a plain texture repeats every 43 cm
+    // across every face, which shows on boxes and trusses)
     float4 nz = wf_noise_2l(mp * 2.3);
     float grain = nz.a;
 
@@ -276,16 +274,16 @@ float wm_wear(inout SurfaceOutputStandardLV o, float3 P, float3 gN, float pxm, f
                   * smoothstep(w, w * 0.3, abs(frac(F.x / cw) - 0.5 + (wm_vnoise(float2(F.y * 9.0, cid)) - 0.5) * 0.3));
         stain = col * saturate((cw / pxm - 1.5) * 0.5) * wp.metalRust * amt;
     }
-    // zinc bloom (white rust on galvanized steel), v3 (2026-10-02 late, user: "the pattern is still too repeating"): noise
-    // patches spread over every face read as a printed camouflage, however the noise was tiled. White rust grows where
-    // the water stands and runs, so it follows the face frame: a ragged tide up from a face's bottom edge (2-20 cm, its
+    // zinc bloom (white rust on galvanized steel): noise patches spread over every face read as a printed camouflage,
+    // however the noise is tiled. White rust grows where the water stands and runs, so it follows the face frame: a
+    // ragged tide up from a face's bottom edge (2-20 cm, its
     // height wandering along the face), sparse 2.5 cm runs down from the top edge, a seam along the edges, puddle patches
     // on the tops - and on the open face only wp.zincSpread of a broad warped bloom
     float zinc = 0.0;
     [branch] if (wp.galvanized > 0.001)
     {
         float zf = 0.0, zr = 0.0;
-        if (has > 0.5 && wallW > 0.5 && bottom < 0.22)                  // (the tide reaches 21 cm; it tested < 100 m)
+        if (has > 0.5 && wallW > 0.5 && bottom < 0.22)                  // (the tide reaches 21 cm)
         {
             float tideH = lerp(0.02, 0.2, smoothstep(0.2, 0.85, wm_vnoise(float2(mp.x * 2.3, 4.7))));
             zf = 1.0 - smoothstep(tideH * 0.5, tideH, bottom + (rag - 0.5) * 0.025);
@@ -305,8 +303,8 @@ float wm_wear(inout SurfaceOutputStandardLV o, float3 P, float3 gN, float pxm, f
         zinc = saturate(max(max(zf, zr), max(ze, max(zp, zo)))) * wp.galvanized * amt * (1.0 - rust);
     }
     // grime on the tops: broad and warped, where the puddles dried (no texture pattern)
-    // on up-facing faces; a ramp, not a step at 0.5 (2026-10-04): on a curved face (a dish bowl, a pipe) the step drew
-    // the normal's 0.5 contour as a hard dark edge. Box faces (up 0 / 1) are unchanged.
+    // on up-facing faces; a ramp, not a step at 0.5: on a curved face (a dish bowl, a pipe) a step draws the normal's
+    // 0.5 contour as a hard dark edge. Box faces (up 0 / 1) get the same as from a step.
     float grime = 0.0;
     [branch] if (up > 0.3) grime = smoothstep(0.3, 0.7, up) * smoothstep(0.45, 0.8, wm_fbm(mp * 1.1 + 7.3)) * wp.metalGrime * amt;
 
@@ -336,7 +334,7 @@ void wm_beadCell(float2 c, float2 o, float2 f, float wall, WetMetalParams wp, in
     if (h.z > wp.beadDensity) return;
     float2 centre = o + 0.2 + 0.6 * h.xy;
     float r = lerp(0.14, 0.34, frac(h.x * 7.13 + h.y * 3.1));
-    // OTT City Streets: a bead the rain has just brought (its threshold in the last sixth under the number) is small yet
+    // _BeadRain: a bead the rain has just brought (its threshold in the last sixth under the number) is small yet
     r *= lerp(1.0, lerp(0.4, 1.0, saturate((wp.beadDensity - h.z) / max(0.16 * wp.beadDensity, 1e-4))), _BeadRain);
     float2 d = f - centre;
     // teardrop: the water sags, the lower half is fuller than the upper
@@ -361,8 +359,8 @@ float3 wm_beads(float2 p, float wall, WetMetalParams wp)
     float3 best = 0;
     // a bead sits 0.2-0.8 into its cell with r <= 0.34, its sagging lower half reaching 0.34 / 0.62 = 0.55 below the
     // centre: a neighbour reaches at most 0.14 across the left, right and bottom edges and 0.35 down across the top one,
-    // so the 2 x 2 cells on the pixel's side hold every bead that can cover it - visited in the 3 x 3 walk's order, so
-    // ties resolve the same (exact, 2026-10-08)
+    // so the 2 x 2 cells on the pixel's side hold every bead that can cover it - the same result as a 3 x 3 walk, and
+    // visited in that walk's order, so ties resolve the same (exact)
     float2 o0 = float2(f.x < 0.5 ? -1.0 : 0.0, f.y < 0.5 ? -1.0 : 0.0);
     [unroll] for (int j = 0; j <= 1; j++)
     [unroll] for (int i = 0; i <= 1; i++)
@@ -376,22 +374,21 @@ float3 wm_beads(float2 p, float wall, WetMetalParams wp)
 // META: only the wear (the bake sees the rusty albedo).
 // The patterns run on Pp, P moved with a sliding door leaf (DoorAnim.cginc; Pp = P everywhere else); the dry boxes and
 // the pixel footprint stay on P.
-// ride > 0.5 (2026-11-16, the roof car; user: "the raindrops are fixed in world space and dont move with the vehicle"):
-// a mesh that travels carries its water along. Its vertex colours have green 0 (WetMetalRide; RoofCarBuilder.PartMesh
-// writes it, every other mesh has green 1), and the whole layer then runs in the renderer's own frame: Pp in object
+// ride > 0.5: a mesh that travels (a vehicle) carries its water along. Its vertex colours have green 0 (WetMetalRide;
+// the vehicle's mesh builder writes it, every other mesh has green 1), and the whole layer then runs in the renderer's
+// own frame: Pp in object
 // space, in metres (a uniform scale is taken out), and the pixel's tangent frame turned into object space with it, so
 // the beads, runners and rings keep their place on the body through every turn, bank and pitch, and "down" is the
 // body's own down. The frame comes back out in tangent space, so nothing has to be turned back.
 float WetMetalRide(float4 vertexColour) { return step(vertexColour.g, 0.5); }
 
-// OTT City Streets: the glint of a bead (n its normal in the world, v towards the eye) in the light volumes' light.
-// ONE lobe for all three colours, towards where most of the light comes from (the channels' L1 summed by how bright
-// the eye takes each). A lobe a channel (round 118's first form) drew a white lamp as a red, a green and a blue dot
-// wherever the three directions differ, and they differ nearly everywhere (the sky's blue comes from elsewhere than
-// the lamps' red); the user, round 120: "being very close to e.g. a white light source gives a rainbow pattern on
-// the drops". Its colour is the three channels' own amounts (a lamp's irradiance is about twice its L1's length, a
-// lobe passes a quarter of it), all three less by as much as the channels disagree: light from all round is no
-// glint. Without Fresnel: the caller's.
+// the glint of a bead (n its normal in the world, v towards the eye) in the light volumes' light. ONE lobe for all
+// three colours, towards where most of the light comes from (the channels' L1 summed by how bright the eye takes
+// each). A lobe a channel would draw a white lamp as a red, a green and a blue dot wherever the three directions
+// differ, and they differ nearly everywhere (the sky's blue comes from elsewhere than the lamps' red): close to a
+// white light the drops would show a rainbow pattern. Its colour is the three channels' own amounts (a lamp's
+// irradiance is about twice its L1's length, a lobe passes a quarter of it), all three less by as much as the
+// channels disagree: light from all round is no glint. Without Fresnel: the caller's.
 float wm_ggx(float nh, float a)
 {
     float a2 = a * a, d = (nh * a2 - nh) * nh + 1.0;
@@ -412,8 +409,8 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
 {
     float3 tn = o.Normal;
     float wornDull = 0.0;
-    wm_glint = 0.0; wm_glintN = float3(0.0, 1.0, 0.0);    // OTT City Streets
-    float3 Pp = P + CyrusDoorPatternShift();
+    wm_glint = 0.0; wm_glintN = float3(0.0, 1.0, 0.0);    // no glint unless a bead covers the pixel
+    float3 Pp = P + DoorAnimPatternShift();
     [branch] if (ride > 0.5)
     {
         float3x3 m = (float3x3)unity_ObjectToWorld;
@@ -424,7 +421,7 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
 #if defined(UNITY_PASS_META)
     [branch] if (wp.metalWear > 0.001) wornDull = wm_wear(o, Pp, gN, 0.03, faceUV, wp);   // the bake sees the rusty albedo
 #else
-  #if !defined(WETV_NOMWEAR)                            // (WETV_*: cost variants, PerfLayerProbeSetup "wetv")
+  #if !defined(WETV_NOMWEAR)                            // (WETV_*: cost-measuring variants, each without one part)
     [branch] if (wp.metalWear > 0.001)
         wornDull = wm_wear(o, Pp, gN, 2.0 * distance(P, _WorldSpaceCameraPos) / (unity_CameraProjection._m11 * _ScreenParams.y), faceUV, wp);
   #endif
@@ -434,17 +431,17 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
     float flow = lerp(0.25, 1.0, rainNow.y);
     float up = gN.y;
     // surface frame: flat tops AND undersides on world xz, walls and slopes on (along the edge, height) so water runs
-    // downhill. An underside on the wall frame has one constant y: its beads stood in a single row along the whole cable
-    // tray (user 2026-10-02: "from below the trussing shows a long line")
+    // downhill. An underside on the wall frame has one constant y: its beads would stand in a single row along the whole
+    // length of a cable tray
     // a disc face (the dish bowls, wm_DiscFrame) keeps its own continuous frame: x along cross(up, n), as the dish's
     // FaceUV runs, y up its plane, so the runners still run downhill
     bool disc = faceUV.w < -1.5;
     bool flatAny = abs(up) > (disc ? 0.97 : 0.9);
-    float3 T = disc ? normalize(float3(gN.z, 0, -gN.x) + float3(1e-5, 0, 0)) : wf_wallAxis(gN);   // snapped to the world axes (2026-10-02)
+    float3 T = disc ? normalize(float3(gN.z, 0, -gN.x) + float3(1e-5, 0, 0)) : wf_wallAxis(gN);   // snapped to the world axes
     float2 wallUV = disc ? wm_DiscFrame(faceUV) : float2(dot(Pp, T), Pp.y);
     float2 mp = flatAny ? Pp.xz : wallUV;
-    // the noise reads' derivatives before the per-pixel return below (2026-10-31): taken after it, a quad straddling a dry
-    // box's edge differenced against the returned pixels' stale values - mip noise along those edges
+    // the noise reads' derivatives before the per-pixel return below: taken after it, a quad straddling a dry box's edge
+    // differences against the returned pixels' stale values - mip noise along those edges
     float2 uS1 = mp * 0.8, uS2 = float2(mp.x * 1.2, mp.y * 0.25 + t * 0.03 * wp.filmFlow * flow);
     float2 dS1x = ddx(uS1), dS1y = ddy(uS1), dS2x = ddx(uS2), dS2y = ddy(uS2);
     float2 uP1 = Pp.xz * 0.37, uP2 = Pp.xz * 0.09 + 3.1;
@@ -468,11 +465,11 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
     float wet = wp.wetness * outside * lerp(wp.undersideWet, 1.0, under) * lerp(0.55, 1.0, rain);
     float streak;
   #if defined(_WETLITE)
-    // OTT City Streets, the light form: one read of the noise (a prop is smaller than the 3 m at which its tiling shows)
+    // the light form: one read of the noise (a prop is smaller than the 3 m at which its tiling shows)
     [branch] if (flatAny) streak = tex2Dgrad(_WetNoise, uS1, dS1x, dS1y).g;
     else streak = tex2Dgrad(_WetNoise, uS2, dS2x, dS2y).b;
   #else
-    [branch] if (flatAny) streak = wf_noise_st_grad(uS1, dS1x, dS1y).g;     // (both sides were read until 2026-10-31)
+    [branch] if (flatAny) streak = wf_noise_st_grad(uS1, dS1x, dS1y).g;
     else streak = wf_noise_st_grad(uS2, dS2x, dS2y).b;
   #endif
     float film = wet * lerp(0.6, 1.0, streak);
@@ -481,8 +478,9 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
 
     // ---------------------------------------------------------------- beads
     float beadPx = wp.beadSize / max(pxm, 1e-5);
-    // OTT City Streets: the number of beads follows the rain: none when it is off, half in light rain, the row's in
-    // heavy rain, a third more in storm rain
+    // _BeadRain: the number of beads follows the rain's wetness (RainState.cginc: none when it is off, half in light
+    // rain, the row's in heavy rain), a third more in storm rain (WeatherState.cginc: the rain amount above heavy). Every
+    // bead has its own threshold, so the same beads come and go one by one as the rain changes
     wp.beadDensity *= lerp(1.0, rain * (1.0 + 0.35 * saturate((UdonWeather().x - 1.0) / 0.45)), _BeadRain);
     float beadAmp = wet * smoothstep(1.2, 3.0, beadPx) * lerp(0.35, 1.0, under);
   #if !defined(WETV_NOMBEADS)
@@ -490,9 +488,10 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
     {
         float3 b = wm_beads(mp + (flatTop ? 0.0 : float2(0.0, 0.0)), wallW, wp);
         float cover = b.z * beadAmp;
-        // OTT City Streets: the bead's normal and its glint's lobe for the atlas shader's light (a bead is 0.6 of its
-        // size in radius on the mean and its normal turns by 0.75 across that); the surface's reflection takes
-        // wm_beadMirror of the bead's normal and gloss (0: it runs on under the bead)
+        // the bead's normal and its glint's lobe for the atlas shader's light (a bead is 0.6 of its size in radius on
+        // the mean and its normal turns by 0.75 across that): at least as wide as a lamp seen in a bead (0.06) and never
+        // narrower than _BeadGlintWidth pixels, so a far bead's glint does not flash as the camera moves; the surface's
+        // reflection takes wm_beadMirror of the bead's normal and gloss (0: it runs on under the bead)
         float3 beadN = normalize(n + (mT * b.x + mB * b.y) * wp.beadStrength * cover);
         wm_glint = float2(cover, max(0.06, 1.25 * _BeadGlintWidth / max(beadPx, 1e-3)));
         wm_glintN = ride > 0.5 ? normalize(mul((float3x3)unity_ObjectToWorld, beadN)) : beadN;
@@ -506,11 +505,11 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
   #endif
     // far away the beads average into a slightly glossier film
     o.Smoothness = lerp(o.Smoothness, max(o.Smoothness, wp.beadGloss * 0.9), wet * wp.beadDensity * 0.35 * (1.0 - smoothstep(1.2, 3.0, beadPx))
-                                                                                 * wm_beadMirror);   // OTT City Streets
+                                                                                 * wm_beadMirror);
 
     // ---------------------------------------------------------------- rivulets (walls)
     float rivGate = wallW * wet * saturate((wp.rivWidth / max(pxm, 1e-5) - 2.0) / 4.0);
-  #if !defined(WETV_NOMRUNNERS) && !defined(_WETLITE)   // OTT City Streets: no running drops in the light form
+  #if !defined(WETV_NOMRUNNERS) && !defined(_WETLITE)   // no running drops in the light form
     [branch] if (rivGate > 0.01 && wp.rivDensity > 0.0 && _UdonQuality < 1.5)   // QUALITY PERFORMANCE: no running drops (WetCommon.cginc)
     {
         RainRunner rv = WallRunnersD(wallUV, t, wp.rivWidth, flow, max(pxm, 1e-5), wp.rivDensity);   // RainRunners.cginc, metres
@@ -523,7 +522,7 @@ void WetMetalLayer(inout SurfaceOutputStandardLV o, float3 P, float3 wT, float3 
 
     // ---------------------------------------------------------------- puddles and rain rings (flat tops)
     float puddle = 0.0;
-  #if !defined(_WETLITE)                                // OTT City Streets: no standing water and no rings in the light form
+  #if !defined(_WETLITE)                                // no standing water and no rings in the light form
     [branch] if (flatW > 0.0 && wp.puddleAmount > 0.0)
     {
         float pn = lerp(wf_noise_st_grad(uP1, dP1x, dP1y).g, wf_noise_st_grad(uP2, dP2x, dP2y).g, 0.55);

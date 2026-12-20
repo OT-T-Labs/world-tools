@@ -1,6 +1,3 @@
-// COPY of Rain Streaks.shader of Cyrus Appartment, made by Docs/Scene/port_weather.py: a streak shows the light at its drop (VRC Light Volumes)
-// and adds it to the picture; it is as long as its drop is fast
-// (SHADER_EDITS in that tool). Do not edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -25,40 +22,40 @@
 
 Shader "OTT Labs/Rain Streaks"
 {
-    // Stateless GPU rain. The mesh (RainMeshGenerator) holds one quad per drop:
+    // Stateless GPU rain. The mesh holds one quad per drop:
     //   vertex   = column home (x, 0, z) in object space
     //   uv0      = quad corner (0/1, 0/1)
     //   uv1.x    = fall phase 0..1, uv1.y = column bottom height (world y where the drop dies)
-    //   uv2.x    = the bottom for the STORM wind (2026-10-01): the terminal's STORM setting raises _WindX to 1.8 and
-    //              _Speed to 13 (TerminalApplication.sbn _u_ApplyRain), and the drops drift ~4x as far sideways, so the
-    //              calm bottoms let them fly on through the upper floor's west windows (user: "some rain drops go
-    //              through the windows upstairs"). From _StormFrom wind on, the storm bottoms apply.
-    //   uv2.y    = the bottom for RAIN STORM's high winds (2026-10-01: _WindX 5 / _Speed 16, _GaleWindX / _GaleSpeed
-    //              mirror them for rain_columns.py), from _GaleFrom wind on. RAIN STORM also draws a second renderer
-    //              with the same mesh and _PhaseShift 0.5 (every drop half a cycle later): twice the drops.
+    //   uv2.x    = the bottom for the storm wind: the weather driver sets _WindX and _Speed per renderer (a storm:
+    //              _WindX 1.8, _Speed 13), and the drops drift ~4x as far sideways, so the calm bottoms would let
+    //              them fly on through walls and windows. From _StormFrom wind on, the storm bottoms apply.
+    //   uv2.y    = the bottom for the gale (_WindX 5 / _Speed 16; _GaleWindX / _GaleSpeed mirror them for the tools
+    //              that find the bottoms), from _GaleFrom wind on. The gale also draws a second renderer with the
+    //              same mesh and _PhaseShift 0.5 (every drop half a cycle later): twice the drops.
     // The vertex shader moves the drop from _Top down to its bottom at constant velocity
     // (gravity + wind), wraps, and stretches a camera-facing streak along the velocity.
     // The CPU-side vertices never move, so the mesh bounds must cover the whole fall volume;
-    // the generator writes them explicitly (see GPUEffectBoundsPostprocessor for imported FBX).
-    // Docs/Rain/rain_columns.py reads _Top/_Speed/_WindX/_WindZ from the material and marches the
-    // same slanted path, so drops die on roofs, on the vault glass and at walls the wind would push
-    // them through. The 'dry' volumes below (apartment interior box, w of the max vector enables it;
-    // the barrel under the Skyroof vault: axis point + z range, radius / half width / enable) are a
-    // per-fragment safety net: nothing inside them is ever drawn, even if the wind is changed
-    // without regenerating the mesh. B (the upper floor, up to the roof) and C (the roof stair bulkhead on the deck)
-    // came with the storm fix 2026-10-01; A alone stopped at the ground floor's ceiling.
+    // the generator writes them explicitly.
+    // The bottoms come from a march of the same slanted path (_Top/_Speed/_WindX/_WindZ of the material),
+    // so drops die on roofs, on glass and at walls the wind would push them through. The 'dry' volumes below
+    // (three boxes A, B, C, w of the max vector enables each; a barrel vault: axis point + z range, radius /
+    // half width / enable) are a per-fragment safety net: nothing inside them is ever drawn, even if the wind is
+    // changed without regenerating the mesh.
     // LDR, no texture, target 3.0, SPS-I stereo macros, fog aware.
+    // A streak shows the light at its drop (VRC Light Volumes) and adds it to the picture, hiding _Veil of what lies
+    // behind it; it is as long as its drop is fast, and it beads. Light rain is fewer drops before it is fainter ones
+    // (_Full).
     //
-    // FOLLOW mode (_FOLLOW_ON, 2026-10-02, user: "have the rain follow the player but still honor the house exclusion
-    // zones ... would this also allow the drone to have its own rain?"): the tile mesh (RainFollow.BuildMesh) holds each
-    // drop's column in TILE coordinates (vertex xz in [-T/2, T/2)), uv1 = (fall phase, set); the sets' tile size T, window
-    // height H and fade-in band are _RainSet0..2 (written by BuildMesh). The drops form a world-anchored lattice - every column a slanted line along the
-    // wind, every drop on it at its phase, periodic in T and H - and the camera only picks the copy around itself: the
-    // window is centred on the RENDERING camera (both eyes' midpoint in VR, so the eyes agree; the VRChat camera, its
-    // drone, mirrors and the flyby camera each get their own), nothing slides with the head. Where a drop dies comes
-    // from the baked stop maps (RainFollow.BakeStopMaps): the height of the first surface along its path, looked up at
-    // its key = xz + (wind xz / speed) * y, R calm / G STORM / B RAIN STORM by the same thresholds as the bottoms; the
-    // house map at 6 cm, the city map at 2 m, nothing stops outside both. A dead or out-of-window drop is a degenerate
+    // FOLLOW mode (_FOLLOW_ON): the rain follows whichever camera renders it. The tile mesh (world/rain_tile_mesh)
+    // holds each drop's column in TILE coordinates (vertex xz in [-T/2, T/2)), uv1 = (fall phase, set); the sets' tile
+    // size T, window height H and fade-in band are _RainSet0..2 (written with the mesh). The drops form a
+    // world-anchored lattice - every column a slanted line along the wind, every drop on it at its phase, periodic in
+    // T and H - and the camera only picks the copy around itself: the window is centred on the RENDERING camera (both
+    // eyes' midpoint in VR, so the eyes agree; the VRChat camera, its drone, mirrors and a flyby camera each get their
+    // own), nothing slides with the head. Where a drop dies comes from the baked stop maps (world/rain_stop_maps): the
+    // height of the first surface along its path, looked up at its key = xz + (wind xz / speed) * y, R calm / G storm
+    // / B gale by the same thresholds as the bottoms; a near map in fine texels (_StopHouse) and a far one in coarse
+    // texels (_StopCity), nothing stops outside both. A dead or out-of-window drop is a degenerate
     // quad. The dry volumes below still apply. Bounds: the whole world (the renderer is never culled).
 
     Properties
@@ -73,28 +70,28 @@ Shader "OTT Labs/Rain Streaks"
         _NearFade ("Near Fade (m)",      Range(0.1, 3)) = 0.6
         _FarFade  ("Far Fade (m)",       Range(5, 300)) = 70
         _Sparkle  ("Highlight Variation",Range(0, 1)) = 0.5
-        [Header(Light   OTT City Streets)]
+        [Header(Light)]
         _Ambient  ("Light From All Round (x the light volumes' average at the drop)", Range(0, 20)) = 5
         _Forward  ("Light From Behind the Drop (x what shines toward the eye)", Range(0, 20)) = 8
         _Veil     ("Veil (how much a streak hides of what lies behind it)", Range(0, 1)) = 0.12
         _Full     ("Strength At Which Every Drop Falls (the colour's a; under it fewer fall)", Range(0.05, 1)) = 0.32
         _LightTop ("Light Taken Up To (world y, the light volumes' top; a higher drop takes the light there)", Float) = 100000
-        [Header(Storm (the terminal sets _WindX and _Speed per renderer))]
+        [Header(Storm (the weather driver sets _WindX and _Speed per renderer))]
         _StormFrom   ("Storm Bottoms From Wind X (m/s)", Float) = 1.0
-        _StormWindX  ("Storm Wind X (mirror of the terminal, read by rain_columns.py)", Float) = 1.8
-        _StormSpeed  ("Storm Fall Speed (mirror of the terminal, read by rain_columns.py)", Float) = 13
+        _StormWindX  ("Storm Wind X (mirror of the weather driver, read by the stop map bake)", Float) = 1.8
+        _StormSpeed  ("Storm Fall Speed (mirror of the weather driver, read by the stop map bake)", Float) = 13
         _GaleFrom    ("Gale Bottoms From Wind X (m/s)", Float) = 3.0
-        _GaleWindX   ("Gale Wind X (RAIN STORM, mirror of the terminal, read by rain_columns.py)", Float) = 5
-        _GaleSpeed   ("Gale Fall Speed (RAIN STORM, mirror of the terminal, read by rain_columns.py)", Float) = 16
+        _GaleWindX   ("Gale Wind X (storm rain, mirror of the weather driver, read by the stop map bake)", Float) = 5
+        _GaleSpeed   ("Gale Fall Speed (storm rain, mirror of the weather driver, read by the stop map bake)", Float) = 16
         _PhaseShift  ("Fall Phase Shift (the storm layer sets 0.5)", Range(0, 1)) = 0
-        [Header(Follow the camera (RainFollow))]
+        [Header(Follow the camera)]
         [Toggle(_FOLLOW_ON)] _Follow ("Follow the Camera (tile mesh + stop maps)", Float) = 0
         [NoScaleOffset] _StopHouse ("Stop Map House (R calm, G storm, B gale; world y)", 2D) = "black" {}
         _StopHouseRect ("Stop Map House Rect (key x0, z0, 1/w, 1/h)", Vector) = (0, 0, 0, 0)
         [NoScaleOffset] _StopCity ("Stop Map City", 2D) = "black" {}
         _StopCityRect  ("Stop Map City Rect (key x0, z0, 1/w, 1/h)", Vector) = (0, 0, 0, 0)
         _StopFade      ("Fade Above the Stop (m)", Range(0.05, 3)) = 0.8
-        _RainSet0      ("Drop Set 0 (tile T, window H, fade-in from, to; RainFollow.BuildMesh)", Vector) = (24, 16, 0, 0)
+        _RainSet0      ("Drop Set 0 (tile T, window H, fade-in from, to; world/rain_tile_mesh)", Vector) = (24, 16, 0, 0)
         _RainSet1      ("Drop Set 1", Vector) = (60, 32, 0, 0)
         _RainSet2      ("Drop Set 2", Vector) = (104, 32, 24, 30)
         [Header(Dry volumes world space)]
@@ -117,7 +114,7 @@ Shader "OTT Labs/Rain Streaks"
             "IgnoreProjector" = "True"
             "DisableBatching" = "True"
         }
-        Blend One OneMinusSrcAlpha          // OTT City Streets: a streak adds the light it catches
+        Blend One OneMinusSrcAlpha          // a streak adds the light it catches
         ZWrite Off
         Cull Off
 
@@ -140,7 +137,7 @@ Shader "OTT Labs/Rain Streaks"
             float _StopFade;
             float _Ambient, _Forward, _Veil, _LightTop, _Full;
             float4 _RainSet0, _RainSet1, _RainSet2;
-            uniform float _RainTime;        // global, > 0 replaces _Time.y (CityShot.Freeze: averaged renders); 0 = live
+            uniform float _RainTime;        // global, > 0 replaces _Time.y (a frozen clock for averaged renders); 0 = live
             float RainClock() { return _RainTime > 0.0 ? _RainTime : _Time.y; }
 
             // the window's centre: the rendering camera; in VR both eyes' midpoint, so the two eyes wrap the same drops
@@ -188,7 +185,7 @@ Shader "OTT Labs/Rain Streaks"
             struct v2f
             {
                 float4 pos : SV_POSITION;
-                float3 uv  : TEXCOORD0;     // OTT City Streets: z = the drop's own number, 0..1
+                float3 uv  : TEXCOORD0;     // xy the quad corner, z = the drop's own number, 0..1
                 half4 col  : TEXCOORD1;     // rgb the light the streak shows, a how much of a streak it is
                 UNITY_FOG_COORDS(2)
                 float3 wpos : TEXCOORD3;
@@ -242,7 +239,7 @@ Shader "OTT Labs/Rain Streaks"
                 float hv = hash21(home.xz * 0.731);
             #endif
 
-                // OTT City Streets: lighter rain is fewer drops before it is fainter ones: under _Full only a part of
+                // lighter rain is fewer drops before it is fainter ones: under _Full only a part of
                 // the drops fall (the root of the strength's share; each is fainter by the same)
                 float share = sqrt(saturate(_Color.a / _Full));
                 if (frac(hv * 57.31 + 0.137) > share)
@@ -259,13 +256,13 @@ Shader "OTT Labs/Rain Streaks"
                 // the raster (the aliasing probe showed every streak as a hairline); widen it and dim it to keep the energy
                 float pxm = 2.0 * dist / (unity_CameraProjection._m11 * _ScreenParams.y);
                 float w = max(_Width, pxm * 1.5);
-                // OTT City Streets: the streak is the drop's way while the eye holds it: as long as the drop is fast
+                // the streak is the drop's way while the eye holds it: as long as the drop is fast
                 float3 wp = head + right * ((v.uv.x - 0.5) * w) - dirv * (v.uv.y * _Length * _Speed * 0.1);
 
                 float fade = life;
                 fade *= smoothstep(_NearFade * 0.5, _NearFade, dist) * (1.0 - smoothstep(_FarFade * 0.5, _FarFade, dist));
                 fade *= _Width / w;
-                // OTT City Streets: a streak shows the light at its drop (VRC Light Volumes; a world without them gives
+                // a streak shows the light at its drop (VRC Light Volumes; a world without them gives
                 // the renderer's light probe): what comes from all round, and what comes from behind the drop toward the
                 // eye. view runs from the eye to the drop, so L1 . view is the light from beyond it.
                 float3 L0, L1r, L1g, L1b;
@@ -293,7 +290,7 @@ Shader "OTT Labs/Rain Streaks"
                                && i.wpos.z > _VaultAxis.z && i.wpos.z < _VaultAxis.w;
                 float inB = underVault ? _VaultR.w : 0.0;
                 a *= 1.0 - saturate(inA + inB);
-                // OTT City Streets: a falling drop wobbles, its streak is a row of beads; then premultiplied: the streak
+                // a falling drop wobbles, its streak is a row of beads; then premultiplied: the streak
                 // adds its light and hides _Veil of what lies behind it, and fog takes both away with the distance
                 // (toward nothing, not toward the fog's colour: the air behind the streak is drawn already)
                 a *= 0.78 + 0.22 * sin(i.uv.y * (16.0 + 12.0 * i.uv.z) + i.uv.z * 40.0);

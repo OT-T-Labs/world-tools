@@ -31,34 +31,21 @@ Shader "OTT Labs/Rainy City Sky"
     //     clouds, alpha = opacity, rotatable, alpha-blended, haze fade toward the horizon
     //   * drifting low fog banks along the horizon (animated), rain veil sheets
     //   * LDR, target 3.0, SPS-I stereo macros, interleaved gradient noise against banding.
-    // 2026-10-01 (user: "update the shader for the skybox to show faint far away traffic in the sky and maybe some sort of
-    // rainbands that support the rain look in the city"): FAR TRAFFIC - straight sky lanes 0.9-3.4 km out, each an arc
-    // across the sky with cars moving along it (head lights coming, tail lights going, a few neon), behind the skyline
-    // overlay so the far towers hide them - and RAIN BANDS - rain shafts hanging from the deck to the horizon, drifting
-    // slowly round the sky, slanted by the wind and streaked by the falling rain, behind the skyline and (weaker) over it.
-    // Then (user: "please start but projected logos might be a bit overkill, try lasers that shoot up or something but dont
-    // overdo it"): SEARCHLIGHTS sweeping up from the far city with a lit patch where they meet the cloud base, LASERS (two
-    // emitters, three thin beams each, a short show now and then), LIGHTNING BOLTS drawn during the storm's flashes (a new
-    // shape per strike), AIRCRAFT over the deck (red beacon, white strobe, seen through the breaks) and a DISTRICT GLOW
-    // tinting the cloud undersides by the district below. The global _SkyNoFx (set by SkyBakes during reflection / sky
-    // light bakes) switches every moving light off so none freezes into a baked cubemap (and, since the weather pass, the
-    // lightning flash too).
-    // Weather pass (same day, user: "the rain bands in the sky shader look a bit too repeating ... add another rain level:
-    // Storm: High winds, lots of lightning and rain ... make sure all states are represented in the skyshader"): the sky
-    // follows the terminal's RAIN / STORM / FOG / TRAFFIC through WeatherState.cginc (rain amount, wind, lightning, far
-    // traffic, fog; unset = the default HEAVY + STORM on look). Rain shafts: none when dry, four faint ones in light rain,
-    // eight in heavy rain, twelve wider, darker and more slanted in a storm; each has its own streaks (v1 tiled one
-    // streak lookup round the whole sky). Wind: the deck, scud, shafts and fog banks drift on the wind clock (calm 0.6 x,
-    // gale 2.2 x, without jumps); a storm thickens and darkens the deck, dry weather opens a few breaks. Lightning: no
-    // hashed flashes with STORM off, the usual ones with it on, frequent multi-pulse ones in RAIN STORM. Far traffic
-    // follows TRAFFIC, the horizon fog banks thin out with FOG off.
-    // 2026-10-31 (user: "lets remove features we dont use and optimize the rest (e.g. far lanes are not really needed)":
-    // the far traffic lanes, the orbital ring (it was off), the overlay's additive mix and the debug view are gone; the
-    // rain shafts skip pixels they cannot reach, the district tint runs on the view direction's cos / sin, the hidden
-    // sun's glow term is computed once. A full-screen sky costs ~0.36 ms per eye at 2160 x 2400 on an RTX 5090 before.
-    // Then (user: "Remove air craft, ... fewer lasers and rain shafts", picked the leaner set and "remove" for the second
-    // cloud layer): the aircraft and the upper cloud layer are gone, _LaserBeams sets the beams per laser emitter (1, was 3),
-    // _ShaftsLight / _ShaftsHeavy / _ShaftsStorm the rain shafts per rain level (2 / 4 / 6, were 4 / 8 / 12; at most 6).
+    // RAIN BANDS: rain shafts hanging from the deck to the horizon, drifting slowly round the sky, slanted by the wind
+    // and streaked by the falling rain, behind the skyline overlay and (weaker) over it. SEARCHLIGHTS sweep up from
+    // the far city with a lit patch where they meet the cloud base, LASERS (two emitters, _LaserBeams thin beams each,
+    // a short show now and then), LIGHTNING BOLTS are drawn during the storm's flashes (a new shape per strike) and a
+    // DISTRICT GLOW tints the cloud undersides by the district below. The global _SkyNoFx (set while reflections or the
+    // sky light are baked) switches every moving light and the lightning flash off so none freezes into a baked
+    // cubemap.
+    // The sky follows the weather's RAIN / STORM / FOG through WeatherState.cginc (rain amount, wind, lightning, fog;
+    // unset = the default HEAVY + STORM on look). Rain shafts: none when dry, _ShaftsLight faint ones in light rain,
+    // _ShaftsHeavy in heavy rain, _ShaftsStorm wider, darker and more slanted in a storm, each with its own streaks.
+    // Wind: the deck, scud, shafts and fog banks drift on the wind clock (calm 0.6 x, gale 2.2 x, without jumps); a
+    // storm thickens and darkens the deck, dry weather opens a few breaks. Lightning: no hashed flashes with STORM off,
+    // the usual ones with it on, frequent multi-pulse ones in RAIN STORM. The horizon fog banks thin out with FOG off.
+    // The rain shafts skip pixels they cannot reach, the district tint runs on the view direction's cos / sin, the
+    // hidden sun's glow term is computed once.
 
     Properties
     {
@@ -189,8 +176,8 @@ Shader "OTT Labs/Rainy City Sky"
             float  _Lasers, _LaserDuty, _LaserPeriod, _LaserBeams;
             fixed4 _LaserColorA, _LaserColorB;
             float  _LightningBolt, _DistrictGlow, _SkyFxPreview;
-            uniform float _SkyNoFx;     // 1 while SkyBakes renders reflections / the sky light: no moving lights
-            // > 0 while SkyBakes bakes: the sky's clock (clouds, scud, shafts, fog banks), so every bake sees the same sky
+            uniform float _SkyNoFx;     // 1 while reflections / the sky light are baked: no moving lights
+            // > 0 while the sky is baked: the sky's clock (clouds, scud, shafts, fog banks), so every bake sees the same sky
             // (the clouds drift with time; two bakes an hour apart gave the sky light's top face 0.31 and 0.20)
             uniform float _SkyBakeTime;
             // Storm driven from Udon (VRCShader.SetGlobalFloat): flash 0..1 and bolt azimuth in radians.
@@ -224,17 +211,14 @@ Shader "OTT Labs/Rainy City Sky"
             // rain bands: shafts from the cloud base (top) to just below the horizon, drifting round the sky, the wind slants
             // them (the centre shifts with height); 0..1 coverage. The shafts hang from the cloud base well above the mesh city
             // (top up to tan 1.15 = 49 degrees), a short fade under the deck, a little denser toward the horizon.
-            // v2 (2026-10-01, user: "the rain bands in the sky shader look a bit too repeating"): v1 streaked them with ONE
-            // lookup tiled 44 times round the horizon at one slant; every shaft got its own slant, a ragged edge, curtains
-            // and its own streaks (two lookups at an irrational scale ratio, bent by a warp). The weather decides how many
-            // rain: four in light rain, eight in heavy rain, twelve in a storm (wider and more slanted).
-            // v3 (same night, final pass, user: "the rain bands should be more spread out and little less detailed due to
-            // the distance they have"): shaft k sits at k golden angles (137.5 degrees, jittered by up to +-5), so the
-            // shafts of every rain level are evenly spread - light rain's four, heavy rain's eight (gaps 32-53 degrees),
-            // a storm's twelve - and the ring drifts as one (a single speed plus a slow sway of a few degrees per shaft), so
-            // the spacing holds; v2's random centres at different speeds piled up into one dense quarter of the sky. Their
-            // texture is that of rain kilometres away: broad, long streaks at half the contrast, one mip blurrier, larger
-            // curtains and a gentler edge; the shaft itself carries the density, so it still reads as a curtain.
+            // Every shaft has its own slant, a ragged edge, curtains and its own streaks (two lookups at an irrational
+            // scale ratio, bent by a warp), so nothing repeats round the horizon. The weather decides how many rain
+            // (_ShaftsLight / _ShaftsHeavy / _ShaftsStorm; a storm's are wider and more slanted). Shaft k sits at k golden
+            // angles (137.5 degrees, jittered by up to +-5), so the shafts of every rain level are evenly spread, and the
+            // ring drifts as one (a single speed plus a slow sway of a few degrees per shaft), so the spacing holds;
+            // random centres at different speeds would pile up into one dense quarter of the sky. Their texture is that
+            // of rain kilometres away: broad, long streaks at half the contrast, one mip blurrier, larger curtains and a
+            // gentler edge; the shaft itself carries the density, so it still reads as a curtain.
             // tc = the wind clock, t = time (the streaks fall at the rain's own pace), g = screen derivatives of az (wrapped)
             // and ty for the explicit-gradient lookups (the implicit ones are undefined inside the branch)
             #define RB_SHAFTS 6
@@ -249,7 +233,7 @@ Shader "OTT Labs/Rainy City Sky"
                     float3 h = hash33(float3(k * 4.7 + 0.3, 2.1, k * 1.37 + 0.9));
                     float3 q = hash33(float3(k * 2.9 + 5.1, k * 0.73 + 1.3, 8.4));
                     // the first _ShaftsLight come with light rain, up to _ShaftsHeavy with heavy rain, up to _ShaftsStorm in
-                    // a storm (2026-10-31: 2 / 4 / 6, were 4 / 8 / 12); the golden-angle placement spreads any count evenly
+                    // a storm (at most RB_SHAFTS); the golden-angle placement spreads any count evenly
                     float need = k < _ShaftsLight ? 0.02 : (k < _ShaftsHeavy ? 0.55 : (k < _ShaftsStorm ? 1.08 : 9.0));
                     float on = saturate((rain - need) / 0.3);
                     [branch] if (on <= 0.0) continue;                      // not at this rain level
@@ -259,7 +243,7 @@ Shader "OTT Labs/Rainy City Sky"
                     float sl = slant * lerp(0.8, 1.2, q.x);
                     float da = az + sl * ty - c;
                     da -= 6.2831853 * floor(da / 6.2831853 + 0.5);
-                    // 2026-10-31: a shaft the rain level leaves out (on 0), a pixel beyond its edge (the ragged edge moves x
+                    // a shaft the rain level leaves out (on 0), a pixel beyond its edge (the ragged edge moves x
                     // by at most 0.15, so |da| >= 1.15 w gives across 0) or above / below it (vert 0) adds nothing: skip it
                     [branch] if (abs(da) >= 1.15 * w || ty >= top || ty <= -0.05)
                         continue;
@@ -436,10 +420,10 @@ Shader "OTT Labs/Rainy City Sky"
                 return m;
             }
 
-            // district glow: the colour of the city below by azimuth from the apartment (atan2(x, z) of the district
-            // centres in blender_city.py): downtown north (cool white), red-light north-east (pink), market east (red-gold),
+            // district glow: the colour of the city below by azimuth (atan2(x, z) of the district centres): downtown
+            // north (cool white), red-light north-east (pink), market east (red-gold),
             // industrial west (sodium), residential south (warm white)
-            // cs = (cos az, sin az): cos(az + a) by the angle sum, the constants fold (2026-10-31: was five cos and five pow)
+            // cs = (cos az, sin az): cos(az + a) by the angle sum, the constants fold (no cos or pow per district)
             float DistrictWeight(float2 cs, float a)
             {
                 float x = saturate(0.5 + 0.5 * (cs.x * cos(a) - cs.y * sin(a)));
@@ -505,11 +489,10 @@ Shader "OTT Labs/Rainy City Sky"
                 ba = lerp(ba, _UdonLightningAzimuth, step(flash, ext) * step(0.001, ext));
                 flash = max(flash, ext) * (1.0 - step(0.5, _SkyNoFx));   // never a flash in a baked cubemap
 
-                // the deck drifts DOWNWIND (2026-10-02, user: "make sure the sky shader wind direction matches where the
-                // fog moves, its opposite right now"): the cloud uv is the view direction's xz, so adding a growing offset
-                // moved the clouds toward -x while the rain, the rain bands and the fog flow toward +x (wind (1, 0, 0.35)).
-                // The offset now shrinks with the clock, mirrored about SkyBakes.BakeTime (7600 s): a bake still sees the
-                // cloud layout the sky light and the probes were picked with
+                // the deck drifts DOWNWIND: the cloud uv is the view direction's xz, so a growing offset would move the
+                // clouds toward -x while the rain, the rain bands and the fog flow toward +x (wind (1, 0, 0.35)). The
+                // offset shrinks with the clock, mirrored about the sky bake's time (7600 s): a bake sees the cloud
+                // layout the sky light and the probes were picked with
                 o.drift = float4((2.0 * 7600.0 - tc) * _CloudSpeed * float2(1.0, 0.4), tc * _RainVeilSpeed * 0.08, saturate(flash));
                 o.bolt = float4(sin(ba), cos(ba), tc * _FogBankSpeed, radians(_OverlayRotation));
                 o.wx = float3(tc, W.x, W.y);
@@ -554,7 +537,7 @@ Shader "OTT Labs/Rainy City Sky"
                 float4 nC = tex2D(_CloudTex, cuv * 6.1 + i.drift.xy * 2.3);
                 float shape = nA.r * (1.0 - 0.45 * _CloudDetail) + nB.g * (0.3 * _CloudDetail) + nC.b * (0.15 * _CloudDetail);
                 shape = saturate((shape - 0.5) * _CloudContrast + 0.5);
-                // v2 (2026-10-06): fronts - a very low frequency of the same noise moves the coverage across the sky, so
+                // fronts - a very low frequency of the same noise moves the coverage across the sky, so
                 // one quarter is heavier and another more broken; erosion - the fine octave eats into the thin cloud, so
                 // the breaks get ragged edges instead of soft blobs
                 float big = tex2D(_CloudTex, cuv * 0.23 + i.drift.xy * 0.4).g;
@@ -571,7 +554,7 @@ Shader "OTT Labs/Rainy City Sky"
                 fixed3 cloud = lerp(_CloudLit.rgb, _CloudShadow.rgb, dense);
                 cloud += _CloudLit.rgb * rim * 0.25;
                 cloud = saturate(cloud + _SunColor.rgb * (pow(sd, 4.0) * 0.15 * _SunGlow));
-                // v2 lighting: the hidden sun grazes the deck from its side of the sky - the thin cloud toward it glows
+                // lighting: the hidden sun grazes the deck from its side of the sky - the thin cloud toward it glows
                 // with its colour (translucency), the cloud bases away from it stay grey; overhead the bases darken (the
                 // deck is thickest where it is nearest); a silver lining where a break's edge faces the sun
                 float2 sxz = normalize(i.sun.xz + float2(1e-4, 0.0));
@@ -631,8 +614,8 @@ Shader "OTT Labs/Rainy City Sky"
                 {
                     rb = RainBandMask(az, ty, i.wx.x, _SkyBakeTime > 0.001 ? _SkyBakeTime : _Time.y, rainA, windA, rbG) * rbGain;
                     rbCol += fixed3(0.80, 0.86, 1.0) * (i.drift.w * _LightningStrength * side * 0.6);
-                    // v3: the shaft is a curtain a little darker than the sky behind it (the band colour sits close to the haze,
-                    // so without v2's hard stripes the shafts vanished); over the skyline the lighter veil below stays rbCol
+                    // the shaft is a curtain a little darker than the sky behind it (the band colour sits close to the haze,
+                    // so a shaft without hard stripes would vanish); over the skyline the lighter veil below stays rbCol
                     col = lerp(col, min(rbCol, col * 0.55), saturate(rb * _RainBands * 1.3));
                 }
 

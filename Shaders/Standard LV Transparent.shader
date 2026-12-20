@@ -1,5 +1,3 @@
-// COPY of Standard LV Transparent.shader of Cyrus Appartment, made by Docs/Scene/port_wet.py, with one edit: it
-// premultiplies (SHADER_EDITS in that tool, with the reason). Do not edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -25,8 +23,10 @@
 Shader "OTT Labs/Standard LV Transparent"
 {
     // "OTT Labs/Standard LV" in Standard's Transparent mode (premultiplied: only the diffuse fades with alpha, the
-    // reflection stays), for glass on moving parts such as the fridge door window: it carries the door vertex motion
+    // reflection stays), for glass on moving parts such as a fridge door's window: it carries the door vertex motion
     // that Bakery/Standard cannot. No shadow caster (like a glass pane, it neither casts nor writes depth).
+    // _DIFFUSE_NOT_PREMULTIPLIED: the diffuse is added whole at any alpha and the alpha goes out as the material's,
+    // with the same blend (One, OneMinusSrcAlpha): the glass reads milkier, and alpha 0 still shows the diffuse.
 
     Properties
     {
@@ -40,12 +40,13 @@ Shader "OTT Labs/Standard LV Transparent"
         _BumpScale ("Normal Scale", Float) = 1.0
         [Normal] _BumpMap ("Normal Map", 2D) = "bump" {}
         _OcclusionStrength ("Occlusion Strength", Range(0, 1)) = 1.0
-        _VertexAO ("Vertex AO (vertex colour alpha, VertexAO.cs)", Range(0, 1)) = 1.0
+        _VertexAO ("Vertex AO (vertex colour alpha)", Range(0, 1)) = 1.0
         _OcclusionMap ("Occlusion", 2D) = "white" {}
         [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0)
         _EmissionMap ("Emission", 2D) = "white" {}
         [Toggle] _LightVolumes ("Use VRC Light Volumes", Float) = 1
         _LightVolumesBias ("Light Volumes bias (m along the normal)", Float) = 0
+        [Toggle(_DIFFUSE_NOT_PREMULTIPLIED)] _DiffuseNotPremultiplied ("Diffuse not premultiplied (added whole at any alpha)", Float) = 0
     }
 
     SubShader
@@ -55,15 +56,43 @@ Shader "OTT Labs/Standard LV Transparent"
         ZWrite Off
 
         CGPROGRAM
-        #pragma surface surf StandardLV fullforwardshadows alpha:premul vertex:DoorVert exclude_path:deferred exclude_path:prepass
+        #pragma surface surf StandardLVTransparent fullforwardshadows alpha:premul vertex:DoorVert exclude_path:deferred exclude_path:prepass
         #pragma target 4.0
         #pragma shader_feature _NORMALMAP
         #pragma shader_feature _METALLICGLOSSMAP
         #pragma shader_feature _EMISSION
         #pragma shader_feature _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
-        // OTT City Streets: premultiplied, as this shader says it is (port_wet.py, round 78)
+        // premultiplied: "alpha:premul" fades the diffuse only where _ALPHAPREMULTIPLY_ON is defined ahead of Unity's
+        // PBS code (PreMultiplyAlpha, UnityStandardUtils.cginc). The surface compiler includes that file ahead of this
+        // code and defines the keyword for its own Standard lighting only, not for a lighting function of another name:
+        // without it the glass adds its whole diffuse whatever its alpha (alpha 0 looks as alpha 0.16, milky; red at
+        // 0.5 is solid red). A keyword a pragma declares is defined ahead of every include, and one keyword alone in a
+        // multi_compile is always on (one variant, nothing for a material to switch)
         #pragma multi_compile_local _ALPHAPREMULTIPLY_ON
+        #pragma shader_feature_local _DIFFUSE_NOT_PREMULTIPLIED
         #include "StandardLV.cginc"
+
+        // the lighting of OTT Labs/Standard LV; with _DIFFUSE_NOT_PREMULTIPLIED it is LightingStandard as it runs without
+        // _ALPHAPREMULTIPLY_ON: the diffuse not faded by alpha, the alpha passed on as it is
+        inline half4 LightingStandardLVTransparent(SurfaceOutputStandardLV s, float3 viewDir, UnityGI gi)
+        {
+        #if defined(_DIFFUSE_NOT_PREMULTIPLIED)
+            s.Normal = normalize(s.Normal);
+            half oneMinusReflectivity;
+            half3 specColor;
+            s.Albedo = DiffuseAndSpecularFromMetallic(s.Albedo, s.Metallic, specColor, oneMinusReflectivity);
+            half4 c = UNITY_BRDF_PBS(s.Albedo, specColor, oneMinusReflectivity, s.Smoothness, s.Normal, viewDir, gi.light, gi.indirect);
+            c.a = s.Alpha;
+            return c;
+        #else
+            return LightingStandardLV(s, viewDir, gi);
+        #endif
+        }
+
+        inline void LightingStandardLVTransparent_GI(SurfaceOutputStandardLV s, UnityGIInput data, inout UnityGI gi)
+        {
+            LightingStandardLV_GI(s, data, gi);
+        }
         ENDCG
     }
     FallBack Off

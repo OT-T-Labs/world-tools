@@ -32,9 +32,9 @@ Shader "OTT Labs/City Traffic"
     // vertex colour; emission 0 = off duty). The city's haze and fog deck apply (the lower lanes climb out of the depths).
     // The renderer must not be static (batching would bake the vertices into world space). Each vehicle's lane data lives
     // in _VDData (the build binds the mesh asset's lane texture; the vertices carry the vehicle's index in uv1.x).
-    // Skins (2026-11-14): uv0.yz = texture coordinates, uv0.w = the slice of _Skins (0 = blank; + 64 x n: the car's seed
-    // picks one of n + 1 slices). rgb x 2 = detail under the car's own colour where a = 1 (panel lines, dirt), rgb = a
-    // marking's own colour where a = 0 (stripes, plates, frames in the glass). CityVehicleSkins bakes the array.
+    // Skins: uv0.yz = texture coordinates, uv0.w = the slice of _Skins (0 = blank; + 64 x n: the car's seed picks one
+    // of n + 1 slices). rgb x 2 = detail under the car's own colour where a = 1 (panel lines, dirt), rgb = a marking's
+    // own colour where a = 0 (stripes, plates, frames in the glass). A skin baker writes the array.
 
     Properties
     {
@@ -46,7 +46,7 @@ Shader "OTT Labs/City Traffic"
         _UnderLight ("City Light from Below", Color) = (0.25, 0.4, 0.42, 1)
         _TimeOffset ("Time Offset (s, preview)", Float) = 0
         _TimeOverride ("Time Override (s, > 0 freezes the traffic, preview)", Float) = 0
-        _TrafficDensity ("Traffic Density (share of vehicles shown; Apartment OS overrides)", Range(0, 1)) = 0.7
+        _TrafficDensity ("Traffic Density (share of vehicles shown; a world may override it per renderer)", Range(0, 1)) = 0.7
         _Debug ("Debug (0 off, 1 kind, 2 part, 3 skin)", Range(0, 3)) = 0
         [Header(Skins)]
         [NoScaleOffset] _Skins ("Vehicle Skins (array: rgb detail x 2 or a marking, a = the paint's share)", 2DArray) = "" {}
@@ -126,7 +126,7 @@ Shader "OTT Labs/City Traffic"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                // thinned out by the density: the body collapses to a point - before the lane and frame maths (2026-10-31)
+                // thinned out by the density: the body collapses to a point - before the lane and frame maths
                 [branch] if (trafficOn(v.uv4.w) < 0.5)
                 {
                     o.pos = float4(0.0, 0.0, 0.0, 1.0);
@@ -232,7 +232,7 @@ Shader "OTT Labs/City Traffic"
                 }
                 else if (part == 13)
                 {
-                    // cells along the body in vehicle space (world space made the pattern slide past moving buses).
+                    // cells along the body in vehicle space (in world space the pattern would slide past moving buses).
                     // The seed goes in as a whole number: the interpolated per-vertex constant differs by an ulp between
                     // pixels, and the sin hash amplifies that into a per-pixel speckle that flickers like z-fighting.
                     float w = h11(floor(i.lp.z * 0.7) + step(0.0, i.lp.x) * 7.0 + floor(i.lp.y * 0.7) * 13.0 + floor(seed * 91.0 + 0.5));

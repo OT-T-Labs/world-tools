@@ -120,9 +120,9 @@ Shader "OTT Labs/Sign Panel"
             ENDCG
         }
 
-        // depth only (2026-10-06): the camera depth texture is rendered with the ShadowCaster pass; without one these
-        // renderers were invisible to every depth-reading shader (fog volumes, rain bands, Rooftop Fog soft cuts) and
-        // the fog drew over them. No vertex displacement in this shader, so the plain caster matches the geometry.
+        // depth only: the camera depth texture is rendered with the ShadowCaster pass; without one these renderers
+        // are invisible to every depth-reading shader (fog volumes, rain bands, Rooftop Fog soft cuts) and the fog
+        // draws over them. No vertex displacement in this shader, so the plain caster matches the geometry.
         Pass
         {
             Tags { "LightMode" = "ShadowCaster" }

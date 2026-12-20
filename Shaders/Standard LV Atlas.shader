@@ -1,5 +1,3 @@
-// COPY of Standard LV Atlas.shader of Cyrus Appartment, made by Docs/Scene/port_wet.py, with this world's edits of the wet layer
-// (SHADER_EDITS in that tool: what the rain reaches). Do not edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -24,36 +22,40 @@
 
 Shader "OTT Labs/Standard LV Atlas"
 {
-    // Many materials in one (2026-10-02, user: "We still have too many material slots, we need to use more atlases even on
-    // the same mesh renderer its optimal to have just one material slot"). MaterialAtlas.cs turns the flat and textured
-    // OTT Labs/Standard LV and Bakery/Standard materials of a renderer into this one material: every source material is
-    // a row of _AtlasTable and its textures are slices of Texture2DArrays at their own size (A 512, B 1024, C 2048 -
-    // tiling and mips work as before), the mesh copy carries the row in the vertex colour's red channel (alpha stays the
-    // vertex AO of VertexAO.cs). Lighting = OTT Labs/Standard LV: VRC Light Volumes when probe-lit, Bakery MonoSH (the
+    // Many materials in one, so a renderer needs one material slot. The atlas tool turns every source material (a
+    // flat or textured OTT Labs/Standard LV or Bakery/Standard material of a renderer, or a row of a manifest) into a
+    // row of _AtlasTable and its textures into slices of Texture2DArrays at their own size (A 512, B 1024, C 2048:
+    // tiling and mips work as in the source); the mesh copy carries the row in the vertex colour's red channel (alpha
+    // stays the vertex AO). Lighting = OTT Labs/Standard LV: VRC Light Volumes when probe-lit, Bakery MonoSH (the
     // non-linear L1 of BAKERY_SHNONLINEAR) when lightmapped, the door motion of DoorAnim.cginc.
-    // _AtlasTable row i (RGBAFloat since 2026-10-02 - half moved the wet rows' world-space bead lattice; Load(x, i)):
+    // _AtlasTable row i (RGBAFloat: half precision moves the wet rows' world-space bead lattice; Load(x, i)):
     //   0 albedo colour (linear, as the shader saw _Color)     1 emission (shader-side linear), w = 1 if the source was
     //   2 _MainTex scale / offset                                baked emissive (only those light Bakery's meta pass)
     //   3 metallic (shader-side; 1 with a map), smoothness (_Glossiness, or _GlossMapScale with a map), bump scale,
     //     occlusion strength
     //   4 class of albedo, metallic-gloss, normal, emission (-1 none, 0 A, 1 B, 2 C)     5 their slices
     //   6 occlusion class, occlusion slice, smoothness from albedo alpha, glossy reflections off
-    //   7 x = 1: the source was Bakery/Standard - its meta pass (what Bakery bakes the bounce with) used Unity Standard's
+    //   7 x = 1: the source was Bakery/Standard: its meta pass (what Bakery bakes the bounce with) used Unity Standard's
     //     lightmapping albedo (diffuse after metallic + specular x roughness / 2); a surface shader's meta writes the raw
-    //     albedo, so those rows get the Standard formula here (Standard LV rows keep the raw one they had)
-    //     y = 1 (2026-10-12): the source had BAKERY_LMSPEC - lightmapped, the MonoSH lightmap's dominant direction adds
-    //     a GGX highlight to the indirect specular as in Bakery.cginc's BakeryMonoSH (the LED strips' sheen on the
-    //     shell's floors); probe-lit rows ignore it
-    //   8..15 (2026-10-02) the wet layer and wear of an OTT Labs/Wet Metal source, in WetMetalParams order
-    //     (WetMetalLayer.cginc); zero for the other rows. Only the _WET variant reads them ("Standard LV Atlas Wet", on
-    //     the renderers that have a Wet Metal row): rows with wetness and wear 0 skip the layer, so the dry rows of a
-    //     wet renderer look as in the plain atlas. The values every Wet Metal material shares (noise, runner shape, rain
-    //     rings, the dry boxes) are the Wet material's own properties below.
-    // Vertex colour green 0 (2026-11-16, the roof car) = the mesh travels and carries its water along: the _WET layer runs
-    // in the renderer's own frame (WetMetalRide, WetMetalLayer.cginc). Every other mesh has green 1.
+    //     albedo, so those rows get the Standard formula here (Standard LV rows keep the raw one)
+    //     y = 1: the source had BAKERY_LMSPEC: lightmapped, the MonoSH lightmap's dominant direction adds a GGX
+    //     highlight to the indirect specular as in Bakery.cginc's BakeryMonoSH (the sheen of LED strips on a glossy
+    //     floor); probe-lit rows ignore it
+    //   8..15 the wet layer and wear of an OTT Labs/Wet Metal source, in WetMetalParams order (WetMetalLayer.cginc);
+    //     zero for the other rows. Only the _WET variant reads them (the wet material, on the renderers that have a Wet
+    //     Metal row): rows with wetness and wear 0 skip the layer, so the dry rows of a wet renderer look as in the
+    //     plain atlas. The values every Wet Metal material shares (noise, runner shape, rain rings, the dry boxes) are
+    //     the wet material's own properties below.
+    // Vertex colour green 0 = the mesh travels and carries its water along (a vehicle): the _WET layer runs in the
+    // renderer's own frame (WetMetalRide, WetMetalLayer.cginc). Every other mesh has green 1.
+    // Vertex colour blue = how much the model itself keeps the rain off the face (its generator casts the rain at the
+    // model itself): the wetness is taken times 1 - blue, so blue 0 is wet in full. _VertexShelter 0 leaves blue
+    // unread, every face as wet as its row (for meshes whose blue holds something else).
+    // uv3 z, w = a picture that lies on a surface: its decal pull and its layer (AtlasVert). _DecalPullUV3 0 leaves
+    // them unread (for meshes whose uv3 holds something else).
     Properties
     {
-        [NoScaleOffset] _AtlasTable ("Material table (MaterialAtlas.cs)", 2D) = "black" {}
+        [NoScaleOffset] _AtlasTable ("Material table", 2D) = "black" {}
         [NoScaleOffset] _AlbA ("Albedo 512", 2DArray) = "" {}
         [NoScaleOffset] _AlbB ("Albedo 1024", 2DArray) = "" {}
         [NoScaleOffset] _AlbC ("Albedo 2048", 2DArray) = "" {}
@@ -69,17 +71,19 @@ Shader "OTT Labs/Standard LV Atlas"
         [NoScaleOffset] _OccA ("Occlusion 512", 2DArray) = "" {}
         [NoScaleOffset] _OccB ("Occlusion 1024", 2DArray) = "" {}
         [NoScaleOffset] _OccC ("Occlusion 2048", 2DArray) = "" {}
-        _VertexAO ("Vertex AO (vertex colour alpha, VertexAO.cs)", Range(0, 1)) = 1.0
+        _VertexAO ("Vertex AO (vertex colour alpha)", Range(0, 1)) = 1.0
         [Toggle] _LightVolumes ("Use VRC Light Volumes", Float) = 1
         _LightVolumesBias ("Light Volumes bias (m along the normal)", Float) = 0
-        _AlbedoGain ("Albedo gain (exterior sky compensation, SkyCompensation.cs)", Range(0.25, 8)) = 1
+        _AlbedoGain ("Albedo gain (makes up for a dim sky light; 1 = none)", Range(0.25, 8)) = 1
+        [ToggleUI] _DecalPullUV3 ("Decal pull from uv3 z and w (off: uv3 z and w are not read)", Float) = 1
         [Header(Wet layer of the Wet Metal rows)]
         [Toggle(_WET)] _Wet ("Wet Metal rows (texels 8 to 15)", Float) = 0
-        [Toggle(_WETLITE)] _WetLite ("OTT City Streets: the wet layer in its light form (film and beads; no running drops, no rings)", Float) = 0
-        _BeadGlint ("OTT City Streets: the beads' glint of the light volumes' light (0 = none)", Range(0, 8)) = 0
-        _BeadGlintWidth ("OTT City Streets: a glint's least width in pixels (0 = as sharp as a lamp in a bead)", Range(0, 4)) = 1.5
-        _BeadMirror ("OTT City Streets: how much a rain bead shows in the surface's reflection (0 = not at all, 1 = the Appartment's bead)", Range(0, 1)) = 0.35
-        [ToggleUI] _BeadRain ("OTT City Streets: the number of beads follows the rain (off = always the row's number)", Float) = 0
+        [Toggle(_WETLITE)] _WetLite ("Wet layer in its light form (film and beads; no running drops, no rings)", Float) = 0
+        _BeadGlint ("Beads' glint of the light volumes' light (0 = none)", Range(0, 8)) = 0
+        _BeadGlintWidth ("Glint's least width in pixels (0 = as sharp as a lamp in a bead)", Range(0, 4)) = 1.5
+        _BeadMirror ("How much a rain bead shows in the surface's reflection (0 = not at all, 1 = its whole normal and gloss)", Range(0, 1)) = 0.35
+        [ToggleUI] _BeadRain ("Number of beads follows the rain (off = always the row's number)", Float) = 0
+        [ToggleUI] _VertexShelter ("Rain shelter from the vertex colour's blue (off: blue is not read)", Float) = 1
         [NoScaleOffset] _WetNoise ("Detail Noise (the facade's)", 2D) = "gray" {}
         _RivDrop ("Runner Drop Radius (m)", Float) = 0.002
         _RivSpeed ("Runner Slide Speed (m per s)", Float) = 0.1
@@ -98,19 +102,19 @@ Shader "OTT Labs/Standard LV Atlas"
         _Dry2Max ("Dry box 2 max", Vector) = (0, 0, 0, 0)
         _Dry3Min ("Dry box 3 min", Vector) = (0, 0, 0, 0)
         _Dry3Max ("Dry box 3 max", Vector) = (0, 0, 0, 0)
-        _Dry4Min ("Dry box 4 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry4Min ("Dry box 4 min", Vector) = (0, 0, 0, 0)
         _Dry4Max ("Dry box 4 max", Vector) = (0, 0, 0, 0)
-        _Dry5Min ("Dry box 5 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry5Min ("Dry box 5 min", Vector) = (0, 0, 0, 0)
         _Dry5Max ("Dry box 5 max", Vector) = (0, 0, 0, 0)
-        _Dry6Min ("Dry box 6 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry6Min ("Dry box 6 min", Vector) = (0, 0, 0, 0)
         _Dry6Max ("Dry box 6 max", Vector) = (0, 0, 0, 0)
-        _Dry7Min ("Dry box 7 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry7Min ("Dry box 7 min", Vector) = (0, 0, 0, 0)
         _Dry7Max ("Dry box 7 max", Vector) = (0, 0, 0, 0)
-        _Dry8Min ("Dry box 8 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry8Min ("Dry box 8 min", Vector) = (0, 0, 0, 0)
         _Dry8Max ("Dry box 8 max", Vector) = (0, 0, 0, 0)
-        _Dry9Min ("Dry box 9 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry9Min ("Dry box 9 min", Vector) = (0, 0, 0, 0)
         _Dry9Max ("Dry box 9 max", Vector) = (0, 0, 0, 0)
-        _Dry10Min ("Dry box 10 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry10Min ("Dry box 10 min", Vector) = (0, 0, 0, 0)
         _Dry10Max ("Dry box 10 max", Vector) = (0, 0, 0, 0)
         _DryVaultA ("Vault barrel: axis x, axis y, radius, springing y (radius 0 = off)", Vector) = (0, 0, 0, 0)
         _DryVaultB ("Vault barrel: gable z, gable z, springing angle, facets", Vector) = (0, 0, 0, 0)
@@ -123,15 +127,15 @@ Shader "OTT Labs/Standard LV Atlas"
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
         LOD 300
 
-        // depth prepass (2026-10-13, shader analysis): the mesh's own depth first, so the forward pass shades each pixel
-        // once - the big combined meshes overdraw themselves 1.2-1.9x in draw order (OverdrawProbe); +0.06 ms mean, up to 0.2 ms per eye at the deck / roof views
+        // depth prepass: the mesh's own depth first, so the forward pass shades each pixel once: big combined meshes
+        // overdraw themselves 1.2-1.9x in draw order; +0.06 ms mean, up to 0.2 ms per eye in the widest views
         Pass
         {
             Name "ZPREPASS"
             ZWrite On ZTest LEqual ColorMask 0
             CGPROGRAM
             #pragma vertex vertZ
-            #pragma multi_compile_instancing         // OTT City Streets (port_wet.py, round 185)
+            #pragma multi_compile_instancing         // a row is the vertex colour, nothing per renderer: instanced draws work
             #pragma fragment fragZ
             #pragma target 3.0
             #include "UnityCG.cginc"
@@ -142,7 +146,7 @@ Shader "OTT Labs/Standard LV Atlas"
                 v2fz o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                CyrusDoorDeform(v.vertex, v.normal, v.tangent);
+                DoorAnimDeform(v.vertex, v.normal, v.tangent);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 return o;
             }
@@ -152,10 +156,10 @@ Shader "OTT Labs/Standard LV Atlas"
 
         CGPROGRAM
         #pragma surface surf StandardLVAtlas fullforwardshadows addshadow vertex:AtlasVert exclude_path:deferred exclude_path:prepass nolppv
-        #pragma multi_compile_instancing             // OTT City Streets (port_wet.py, round 185)
+        #pragma multi_compile_instancing             // a row is the vertex colour, nothing per renderer: one mesh placed many times can draw instanced
         #pragma target 4.5
         #pragma shader_feature_local _WET
-        #pragma shader_feature_local _WETLITE        // OTT City Streets (port_wet.py, round 117)
+        #pragma shader_feature_local _WETLITE        // the wet layer's light form (WetMetalLayer.cginc)
         #include "StandardLVLighting.cginc"
         #include "DoorAnim.cginc"
         #ifdef _WET
@@ -163,8 +167,9 @@ Shader "OTT Labs/Standard LV Atlas"
         #endif
 
         half _VertexAO, _AlbedoGain;
-        half _BeadGlint;        // OTT City Streets (port_wet.py, round 118)
-        half _BeadMirror;       // OTT City Streets (port_wet.py, round 176)
+        half _BeadGlint;        // the beads' glint of the light volumes' light (LightingStandardLVAtlas_GI)
+        half _BeadMirror;       // how much of a bead's normal and gloss the reflection takes (wm_beadMirror)
+        float _VertexShelter, _DecalPullUV3;   // 0: the vertex colour's blue, uv3 z and w are not read (AtlasVert)
         static half3 atlas_glint = half3(0.0, 0.0, 0.0);
 
         #if !defined(SHADER_TARGET_SURFACE_ANALYSIS)
@@ -178,9 +183,9 @@ Shader "OTT Labs/Standard LV Atlas"
         UNITY_DECLARE_TEX2DARRAY_NOSAMPLER(_OccA); UNITY_DECLARE_TEX2DARRAY_NOSAMPLER(_OccB); UNITY_DECLARE_TEX2DARRAY_NOSAMPLER(_OccC);
         #endif
 
-        // implicit derivatives (2026-10-31; SampleGrad, the slower gradient path, until then): MaterialAtlas.cs gives every
-        // triangle its own row, and a 2 x 2 quad - its helper pixels included - belongs to one triangle, so the class branches
-        // are uniform inside it
+        // implicit derivatives (not SampleGrad, the slower gradient path): the atlas tool gives every triangle one row,
+        // and a 2 x 2 quad, its helper pixels included, belongs to one triangle, so the class branches are uniform
+        // inside it
         #define ATLAS_PICK(A, B, C, cls, slice, uv, c) \
             UNITY_BRANCH if ((cls) > 1.5) c = C.Sample(sampler_AlbB, float3(uv, slice)); \
             else if ((cls) > 0.5) c = B.Sample(sampler_AlbB, float3(uv, slice)); \
@@ -197,8 +202,8 @@ Shader "OTT Labs/Standard LV Atlas"
             fixed Alpha;
             half NoReflect;         // the source had _GLOSSYREFLECTIONS_OFF: ambient specular colour, no probe
             half LmSpec;            // the source had BAKERY_LMSPEC: lightmap specular when lightmapped
-            half2 Glint;            // OTT City Streets: x = how much of a rain bead the pixel is, y = its glint's lobe
-            float3 GlintNormal;     // OTT City Streets: the bead's normal in the world
+            half2 Glint;            // x = how much of a rain bead the pixel is, y = its glint's lobe
+            float3 GlintNormal;     // the bead's normal in the world
         };
 
         inline SurfaceOutputStandardLV ToLV(SurfaceOutputStandardLVA s)
@@ -215,9 +220,9 @@ Shader "OTT Labs/Standard LV Atlas"
             UNITY_BRANCH if (any(gi.light.color)) c = LightingStandardLV(ToLV(s), viewDir, gi);
             else
             {
-                // no realtime light on the atlas (2026-10-31): the Depth Light's mask is layer 15 only and Lightning Flash is on
-                // during a strike only, so BRDF1's light terms were finite x 0 on every pixel - its indirect part alone, as
-                // LightingStandard + BRDF1_Unity_PBS compute it (linear space, GGX)
+                // no realtime light on the pixel (its colour is 0: a world lit by its bakes and the volumes has realtime
+                // lights only on some layers or for a moment), so BRDF1's light terms would be finite x 0: its indirect
+                // part alone, as LightingStandard + BRDF1_Unity_PBS compute it (linear space, GGX)
                 float3 n = normalize(s.Normal);
                 half oneMinusReflectivity; half3 specColor;
                 half3 diffColor = DiffuseAndSpecularFromMetallic(s.Albedo, s.Metallic, specColor, oneMinusReflectivity);
@@ -229,7 +234,7 @@ Shader "OTT Labs/Standard LV Atlas"
                 half3 color = diffColor * gi.indirect.diffuse + surfaceReduction * gi.indirect.specular * FresnelLerp(specColor, grazingTerm, nv);
                 c = half4(color, s.Alpha);
             }
-            c.rgb += atlas_glint;   // OTT City Streets: a rain bead's glint (LightingStandardLVAtlas_GI)
+            c.rgb += atlas_glint;   // a rain bead's glint (LightingStandardLVAtlas_GI)
             return c;
         }
 
@@ -237,14 +242,14 @@ Shader "OTT Labs/Standard LV Atlas"
         {
             LightingStandardLV_GI(ToLV(s), data, gi);
         #if defined(_WET) && !defined(LIGHTMAP_ON)
-            // OTT City Streets: a rain bead glints in the light the volumes hold where it sits (only on a bead's pixels),
+            // a rain bead glints in the light the volumes hold where it sits (only on a bead's pixels; WetBeadGlint),
             // and shows its shape in the diffuse light where the surface's own normal is not the bead's (_BeadMirror under 1)
             atlas_glint = 0;
             UNITY_BRANCH if (s.Glint.x > 0.001 && _LightVolumes > 0.5 && LightVolumesEnabled() > 0.5)
             {
                 float3 gL0, gL1r, gL1g, gL1b;
                 float3 bn = normalize(s.GlintNormal);
-                CyrusLightVolumeSH(data.worldPos, gL0, gL1r, gL1g, gL1b, s.Normal * _LightVolumesBias);
+                LightVolumeSHOffset(data.worldPos, gL0, gL1r, gL1g, gL1b, s.Normal * _LightVolumesBias);
                 if (_BeadMirror < 0.999) gi.indirect.diffuse = max(LightVolumeEvaluate(bn, gL0, gL1r, gL1g, gL1b), 0.0) * s.Occlusion;
                 float fres = 1.0 - saturate(dot(bn, data.worldViewDir));
                 fres = lerp(0.04, 1.0, fres * fres * fres * fres * fres);
@@ -276,7 +281,7 @@ Shader "OTT Labs/Standard LV Atlas"
         #ifdef _WET
             float4 faceUV;          // the kit's face frame for the wear: uv2 (metres across / up), uv3 (size)
             float2 ride;            // x: 1 on a mesh that carries its water along (vertex colour green 0, WetMetalRide)
-                                    // y (OTT City Streets): how much of the rain reaches the face: 1 - the vertex colour's blue
+                                    // y: how much of the rain reaches the face: 1 - the vertex colour's blue (1 with _VertexShelter 0)
             float3 worldPos;
             float3 worldNormal;
             INTERNAL_DATA
@@ -286,9 +291,12 @@ Shader "OTT Labs/Standard LV Atlas"
         void AtlasVert(inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
-            CyrusDoorDeform(v.vertex, v.normal, v.tangent);
-            // OTT City Streets (port_wet.py, round 187): the decal pull of a picture that lies on a surface
-            UNITY_BRANCH if (v.texcoord3.z > 0.0 && v.texcoord3.w > 0.5)
+            DoorAnimDeform(v.vertex, v.normal, v.tangent);
+            // a picture that lies on a surface (a poster, a sticker) is drawn nearer the eye along the ray of sight, as
+            // OTT Labs/Standard LV Cutout draws it with _DecalPull: the row's pull in uv3 z, its layer (1 on the surface,
+            // 2 pasted over a 1) in uv3 w, both 0 on every other mesh (_DecalPullUV3 0: not read). The depth
+            // prepass draws the mesh where it lies
+            UNITY_BRANCH if (_DecalPullUV3 > 0.5 && v.texcoord3.z > 0.0 && v.texcoord3.w > 0.5)
             {
                 float3 world = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)).xyz;
                 float3 toEye = _WorldSpaceCameraPos - world;
@@ -299,7 +307,7 @@ Shader "OTT Labs/Standard LV Atlas"
             o.vao = v.color.a;
         #ifdef _WET
             o.faceUV = float4(v.texcoord2.xy, v.texcoord3.xy);
-            o.ride = float2(WetMetalRide(v.color), 1.0 - v.color.b);
+            o.ride = float2(WetMetalRide(v.color), 1.0 - v.color.b * _VertexShelter);
         #endif
         }
 
@@ -364,8 +372,8 @@ Shader "OTT Labs/Standard LV Atlas"
                 WetMetalParams wp = WetMetalRowParams(_AtlasTable.Load(int3(8, row, 0)), _AtlasTable.Load(int3(9, row, 0)),
                     _AtlasTable.Load(int3(10, row, 0)), _AtlasTable.Load(int3(11, row, 0)), _AtlasTable.Load(int3(12, row, 0)),
                     _AtlasTable.Load(int3(13, row, 0)), _AtlasTable.Load(int3(14, row, 0)), _AtlasTable.Load(int3(15, row, 0)));
-                // OTT City Streets: a face its own model keeps the rain off is not wet (under a stand's roof, an underside,
-                // an inside); its wear stays
+                // a face its own model keeps the rain off is not wet (under a stand's roof, an underside, an inside);
+                // its wear stays
                 wp.wetness *= IN.ride.y;
                 UNITY_BRANCH if (wp.wetness > 0.0 || wp.metalWear > 0.001)
                 {
@@ -373,9 +381,9 @@ Shader "OTT Labs/Standard LV Atlas"
                     float3 wT = WorldNormalVector(IN, float3(1, 0, 0));
                     float3 wB = WorldNormalVector(IN, float3(0, 1, 0));
                     float3 gN = normalize(WorldNormalVector(IN, float3(0, 0, 1)));
-                    wm_beadMirror = _BeadMirror;                     // OTT City Streets (round 176): the slider
+                    wm_beadMirror = _BeadMirror;                     // how much of a bead the reflection shows (WetMetalLayer.cginc)
                     WetMetalLayer(lv, IN.worldPos, wT, wB, gN, IN.faceUV, wp, IN.ride.x);
-                    o.Glint = wm_glint; o.GlintNormal = wm_glintN;   // OTT City Streets (round 118): where a bead is
+                    o.Glint = wm_glint; o.GlintNormal = wm_glintN;   // where a bead is, for its glint
                     o.Albedo = lv.Albedo; o.Normal = lv.Normal; o.Emission = lv.Emission;
                     o.Metallic = lv.Metallic; o.Smoothness = lv.Smoothness; o.Occlusion = lv.Occlusion;
                 }
@@ -392,7 +400,7 @@ Shader "OTT Labs/Standard LV Atlas"
                 }
             #endif
             o.NoReflect = ex.w;
-            o.LmSpec = fl.y;                // a flag (> 0.5); x _AlbedoGain until 2026-10-31, which a gain under 0.5 would have switched off
+            o.LmSpec = fl.y;                // a flag (> 0.5), not scaled by _AlbedoGain: a gain under 0.5 would switch it off
         }
         #endif
         ENDCG

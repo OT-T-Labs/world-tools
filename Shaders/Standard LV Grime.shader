@@ -1,20 +1,15 @@
-// OTT City Streets - "OTT Labs/Standard LV" with dirt that does not repeat with the surface: grime and oil laid in
-// the world's space (round 147, the user: "Create or update the shader to support oil / grime"). The surface and the
-// light are the Appartment's (../City/StandardLV.cginc, copied by Docs/Scene/port_wet.py and not edited: this file
-// calls its surf and then lays the dirt over what it returns), so a wall on this shader takes its baked light and
-// the light volumes as before.
-// A piece of the atlas holds grain and joints only (Docs/Reference/WorldMaterialRules.md): what one would know
-// again must not come round with the piece. So the dirt reads the atlas' grey maps (Textures/Atlas/Street Grey.png:
-// R grime patches, G run-off streaks, B pores, A a crack net) by where the face lies in the world, twice at two
-// sizes that share no measure, and by how high over the floor:
+// "OTT Labs/Standard LV" with dirt that does not repeat with the surface: grime and oil laid in the world's space.
+// The surface and the light are StandardLV.cginc's (this file calls its surf and then lays the dirt over what it
+// returns), so a wall on this shader takes its baked light and the light volumes as on Standard LV.
+// A piece of the atlas holds grain and joints only: what one would know again must not come round with the piece.
+// So the dirt reads grey maps (_GrimeTex: R grime patches, G run-off streaks, B pores, A a crack net) by where the
+// face lies in the world, twice at two sizes that share no measure, and by how high over the floor:
 //   grime   a film that is thickest at the floor (boots, mops, splashes) and lies in patches higher up; it takes the
 //           colour toward _GrimeColor and the gloss away
 //   runs    what ran down the wall: streaks drawn out along the height, under the patches
 //   oil     below _OilHeight, in patches: dark, and glossy where the wall was dull (hands, parts leant on the wall,
 //           what a sump throws)
 // On a floor or a ceiling the same maps are read from above. _GrimeDebug shows the three as red, green and blue.
-// Rows of Docs/Textures/atlas.json with "shader": "dry_grime" get this shader from CitySurfaces.Build; the knobs are
-// a row's "floats".
 Shader "OTT Labs/Standard LV Grime"
 {
     Properties
@@ -29,7 +24,7 @@ Shader "OTT Labs/Standard LV Grime"
         [Normal] _BumpMap ("Normal Map", 2D) = "bump" {}
         _OcclusionStrength ("Occlusion Strength", Range(0, 1)) = 1.0
         _VertexAO ("Vertex AO (vertex colour alpha)", Range(0, 1)) = 1.0
-        // a surface's textures from the atlas arrays (AtlasSlice.cginc, CitySurfaces.cs; StandardLV.cginc reads them)
+        // a surface's textures from the atlas arrays (AtlasSlice.cginc; StandardLV.cginc reads them)
         [Toggle(_ATLAS_SLICE)] _AtlasSliceOn ("Atlas slices", Float) = 0
         [NoScaleOffset] _SliceAlb ("Atlas albedo array", 2DArray) = "" {}
         [NoScaleOffset] _SliceMS ("Atlas metal-gloss array", 2DArray) = "" {}
@@ -71,7 +66,7 @@ Shader "OTT Labs/Standard LV Grime"
         #pragma shader_feature _METALLICGLOSSMAP
         #pragma shader_feature _EMISSION
         #pragma shader_feature_local _ATLAS_SLICE
-        // the Appartment's Input and surf under other names: a surface shader's inputs must be a struct called Input,
+        // StandardLV.cginc's Input and surf under other names: a surface shader's inputs must be a struct called Input,
         // and this one needs two members more
         #define Input BaseInput
         #define surf BaseSurf
@@ -130,7 +125,7 @@ Shader "OTT Labs/Standard LV Grime"
 
             // oil: low on a wall (anywhere on a floor), in patches of the second reading
             float low = lerp(1.0 - smoothstep(_OilHeight * 0.45, _OilHeight * (0.8 + 0.5 * a.g), h), 1.0, up);
-            // (on a floor the first reading's patches, not its streaks: with the streaks a spill came out hatched)
+            // (on a floor the first reading's patches, not its streaks: with the streaks a spill comes out hatched)
             float oil = smoothstep(0.52, 0.74, b.r * 0.6 + lerp(a.g, a.r, up) * 0.4 + 0.12 * b.b) * low * _OilStrength;
 
             float dirt = saturate(grime + runs);

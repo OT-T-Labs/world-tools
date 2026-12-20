@@ -20,32 +20,30 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Surface code of "OTT Labs/Wet Metal" (2026-09-30, user: "all outside metal needs to get the same wet effect like the
-// walls and floors - the stair cases, the trussings; the drone port also needs a wet effect"): the Standard LV surface
-// (same properties, lighting, light volumes, lightmapped MonoSH, door motion) plus a wet layer for metal in the rain:
+// Surface code of "OTT Labs/Wet Metal": the Standard LV surface (same properties, lighting, light volumes,
+// lightmapped MonoSH, door motion) plus a wet layer for metal in the rain:
 //  - water film: smoother, a little darker (metal has little diffuse to darken), streaky on walls, slowly running down
 //  - beads: round drops on flat tops, teardrops hanging on walls (Voronoi cells in the surface frame, spherical-cap
 //    normals, faded out by the pixel footprint so they never sparkle at a distance)
 //  - rivulets on walls and rain rings on flat tops, in step with the facade and the splash decals (WetCommon.cginc)
-//  - puddles on flat tops (_PuddleAmount, the drone pad) with flat water, dark and mirror-glossy, rings on top
-//  - dry indoors: up to four world boxes (_DryNMin / _DryNMax, w = on) keep the rooms dry, so a window frame or door
+//  - puddles on flat tops (_PuddleAmount) with flat water, dark and mirror-glossy, rings on top
+//  - dry indoors: world boxes (_DryNMin / _DryNMax, w = on) keep the rooms dry, so a window frame or door
 //    leaf that is inside and outside at once only gets wet on its outside faces; undersides stay damp
 // Nothing of it reaches the lightmap bake: the META pass sees the dry surface.
-// Wear (2026-10-02, user: "Facade Kit should also have wear and [tear] on the metal parts"): _MetalWear > 0 adds rust
-// patches (more on the tops and undersides, where water stays), rust runs down the walls, paint chips that show bare
-// steel with a rusty rim (_PaintChips, painted parts) and grime on the tops; rust is matte and dulls the rain film.
-// v2 (same day, user: "it still looks like paint running down, create a better generator for rust/wear"): noise blobs and
-// stripes across flat faces read as paint. Rust grows from where water and damage are: the kit's generator gives every
-// face its metric frame (uv2 = metres across / up the face, uv3 = its size; -1 = a cylinder strip, -2 = a disc cap), so
+// Wear: _MetalWear > 0 adds rust patches (more on the tops and undersides, where water stays), rust runs down the
+// walls, paint chips that show bare steel with a rusty rim (_PaintChips, painted parts) and grime on the tops; rust is
+// matte and dulls the rain film. Noise blobs and stripes across flat faces read as paint, so rust grows from where
+// water and damage are: the mesh's generator gives every face its metric frame (uv2 = metres across / up the face,
+// uv3 = its size; -1 = a cylinder strip, -2 = a disc cap), so
 // here the edges, corners and the bottom edge are exact. Painted edges rub through to bare steel; rust blooms from
 // edges and corners, pools along the bottom edge, pits the faces; below it thin translucent stains run down (a stain, not
 // paint: it tints what is under it). Galvanized steel (_Galvanized) gets white zinc rust on its faces. In every pass -
-// META included, so a bake sees the rusty albedo. "<name> Wet Worn" materials by WetMetal.cs, on the facade kit.
+// META included, so a bake sees the rusty albedo.
 
-// Since 2026-10-02 the layer itself lives in WetMetalLayer.cginc (shared with OTT Labs/Standard LV Atlas, _WET).
+// The layer itself lives in WetMetalLayer.cginc (shared with OTT Labs/Standard LV Atlas, _WET).
 
-#ifndef CYRUS_WET_METAL_INCLUDED
-#define CYRUS_WET_METAL_INCLUDED
+#ifndef WORLD_WET_METAL_INCLUDED
+#define WORLD_WET_METAL_INCLUDED
 
 #include "StandardLVLighting.cginc"
 #include "DoorAnim.cginc"
@@ -60,8 +58,8 @@ struct Input
     float2 uv_MainTex;
     float3 worldPos;
     float3 worldNormal;
-    float4 faceUV;          // the kit's face frame: uv2 (metres across / up), uv3 (size; -1 strip, -2 disc)
-    float vao;              // baked vertex AO (vertex colour alpha, VertexAO.cs; white without colours)
+    float4 faceUV;          // the face frame: uv2 (metres across / up), uv3 (size; -1 strip, -2 disc)
+    float vao;              // baked vertex AO (vertex colour alpha; white without colours)
     float ride;             // 1 on a mesh that carries its water along (vertex colour green 0, WetMetalRide)
     INTERNAL_DATA
 };
@@ -69,7 +67,7 @@ struct Input
 void WetMetalVert(inout appdata_full v, out Input o)
 {
     UNITY_INITIALIZE_OUTPUT(Input, o);
-    CyrusDoorDeform(v.vertex, v.normal, v.tangent);
+    DoorAnimDeform(v.vertex, v.normal, v.tangent);
     o.faceUV = float4(v.texcoord2.xy, v.texcoord3.xy);
     o.vao = v.color.a;
     o.ride = WetMetalRide(v.color);

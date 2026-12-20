@@ -1,5 +1,3 @@
-// COPY of Wet Metal.shader of Cyrus Appartment, made by Docs/Scene/port_wet.py, with this world's edits of the wet layer
-// (SHADER_EDITS in that tool: what the rain reaches). Do not edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -27,7 +25,7 @@ Shader "OTT Labs/Wet Metal"
     // Outdoor metal in the rain (stairs, railings, trays, the drone pad, the roof kit): OTT Labs/Standard LV plus a wet
     // layer - film, beads, rivulets, rain rings, puddles on flat tops - that stays out of the rooms (dry boxes) and out
     // of the bake (META = dry). Lightmapped or probe-lit / light volumes like Standard LV, door leaves keep their vertex
-    // motion (DoorAnim.cginc). Code in WetMetal.cginc; materials "<name> Wet" by WetMetal.cs (Assets/Cyrus/Editor).
+    // motion (DoorAnim.cginc). Code in WetMetal.cginc.
 
     Properties
     {
@@ -92,19 +90,19 @@ Shader "OTT Labs/Wet Metal"
         _Dry2Max ("Upper floor max", Vector) = (10.965, 7.4, 5.789, 0)
         _Dry3Min ("Spare min", Vector) = (0, 0, 0, 0)
         _Dry3Max ("Spare max", Vector) = (0, 0, 0, 0)
-        _Dry4Min ("Dry box 4 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry4Min ("Dry box 4 min", Vector) = (0, 0, 0, 0)
         _Dry4Max ("Dry box 4 max", Vector) = (0, 0, 0, 0)
-        _Dry5Min ("Dry box 5 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry5Min ("Dry box 5 min", Vector) = (0, 0, 0, 0)
         _Dry5Max ("Dry box 5 max", Vector) = (0, 0, 0, 0)
-        _Dry6Min ("Dry box 6 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry6Min ("Dry box 6 min", Vector) = (0, 0, 0, 0)
         _Dry6Max ("Dry box 6 max", Vector) = (0, 0, 0, 0)
-        _Dry7Min ("Dry box 7 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry7Min ("Dry box 7 min", Vector) = (0, 0, 0, 0)
         _Dry7Max ("Dry box 7 max", Vector) = (0, 0, 0, 0)
-        _Dry8Min ("Dry box 8 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry8Min ("Dry box 8 min", Vector) = (0, 0, 0, 0)
         _Dry8Max ("Dry box 8 max", Vector) = (0, 0, 0, 0)
-        _Dry9Min ("Dry box 9 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry9Min ("Dry box 9 min", Vector) = (0, 0, 0, 0)
         _Dry9Max ("Dry box 9 max", Vector) = (0, 0, 0, 0)
-        _Dry10Min ("Dry box 10 min (OTT City Streets)", Vector) = (0, 0, 0, 0)
+        _Dry10Min ("Dry box 10 min", Vector) = (0, 0, 0, 0)
         _Dry10Max ("Dry box 10 max", Vector) = (0, 0, 0, 0)
         _DryVaultA ("Vault barrel: axis x, axis y, radius, springing y (radius 0 = off)", Vector) = (0, 0, 0, 0)
         _DryVaultB ("Vault barrel: gable z, gable z, springing angle, facets", Vector) = (0, 0, 0, 0)

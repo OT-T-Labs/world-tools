@@ -1,5 +1,3 @@
-// COPY of Rooftop Fog.shader of Cyrus Appartment, made by Docs/Scene/port_weather.py: the walls that stand in the fog can
-// come from a mask (SHADER_EDITS in that tool). Do not edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -24,7 +22,7 @@
 
 Shader "OTT Labs/Rooftop Fog"
 {
-    // Moving fog layer, v2 (depth aware). A horizontal sheet (Unity Plane, scaled) or a closed mesh
+    // Moving fog layer, depth aware. A horizontal sheet (Unity Plane, scaled) or a closed mesh
     // that undulates in the vertex shader and shows drifting, turbulent fog: three noise octaves
     // scrolled at different speeds, a slow domain warp that makes the pattern boil instead of slide,
     // and very large, slowly rolling coverage "banks".
@@ -40,23 +38,36 @@ Shader "OTT Labs/Rooftop Fog"
     // box keeps a low mist sheet out of the interior; _Fresnel > 0 fades the silhouette of closed
     // meshes (puffs). Fog aware, LDR, stereo macros, target 3.0.
     //
-    // Merged slices (2026-10-31, user: "please do the fog rework"): a stack of N slices (uv0.x = slice fraction, FogSlices /
-    // fog_meshes.py, slices from object y 0 to _SliceSpan) costs N blended full-screen layers, and drawing a layer was about
-    // half of the fog's cost. With _Slices = N only the nearest slice below and the nearest above the camera draw (the others
-    // collapse in the vertex shader); each walks the slices behind it along its view ray, farthest first, with the same
-    // per-slice maths (the plane at the slice's rest height plus the shared undulation, one refinement step), one depth
-    // read for all of them, their texture footprint from the drawn slice's (parallel planes: the footprint scales with the
-    // distance along the ray), and composites them the way the GPU blended them. _Slices 0 = every slice draws itself.
-    // Their lookups are tex2Dlod at the footprint's geometric-mean mip: tex2Dgrad ran at a fraction of the sample rate
-    // and ate the saving (0.015 ms per eye), the mip choice changes nothing visible. Against every slice drawing (same-
+    // Merged slices: a stack of N slices (uv0.x = slice fraction, slices from object y 0 to _SliceSpan) costs N blended
+    // full-screen layers, and drawing a layer is about half of the fog's cost. With _Slices = N only the nearest slice
+    // below and the nearest above the camera draw (the others collapse in the vertex shader); each walks the slices
+    // behind it along its view ray, farthest first, with the same per-slice maths (the plane at the slice's rest height
+    // plus the shared undulation, one refinement step), one depth read for all of them, their texture footprint from the
+    // drawn slice's (parallel planes: the footprint scales with the distance along the ray), and composites them the way
+    // the GPU would blend them. _Slices 0 = every slice draws itself.
+    // Their lookups are tex2Dlod at the footprint's geometric-mean mip: tex2Dgrad runs at a fraction of the sample rate
+    // and eats the saving (0.015 ms per eye), the mip choice changes nothing visible. Against every slice drawing (same-
     // frame A/B, 4 views): mean 0.15-0.27 of an 8-bit level, 0.23-0.54 % of pixels > 2 levels; the larger ones are cars
-    // inside the sea (not in the depth texture, so the slices behind a car now veil it as well). RTX 5090, 2160 x 2400
+    // inside the sea (not in the depth texture, so the slices behind a car veil it as well). RTX 5090, 2160 x 2400
     // MSAA 4: -0.036 ms per eye mean over 11 views, up to -0.08..-0.15 looking down onto the sea or up into the wisps.
+    // A slice that lies nearer to the camera's height than _SliceGap is cut by the near plane for every ray that is not
+    // nearly level, so it draws itself alone and the nearest slices beyond _SliceGap paint the others (_SliceGap 0:
+    // the nearest slices under and over the camera paint).
+    // Which colour a slice shows, _Color seen from above or _ColorBottom seen from below, is taken slice by slice,
+    // blended over 6 m of height round each slice, so nothing jumps while the camera rises through the stack;
+    // _FOG_ABOVE_ONCE takes it once for the whole stack (the camera over its foot), for a stack the camera stays far
+    // over or far under.
+    //
+    // Walls without a depth texture: with _WallMaskRect.z > 0 the walls that stand in the sheet come from a mask
+    // (_WallMask: R the step that is safe, G B the two nearest buildings; _WallBoxes: the buildings' boxes). Its
+    // answer goes where the depth texture's goes (sceneZ), so a slab ends at the wall and the slices behind the wall
+    // are not drawn. _WallMaskRect.z 0 (the default) draws without a mask.
 
     Properties
     {
         _Color       ("Fog Colour (top, a = opacity)", Color) = (0.68, 0.72, 0.78, 0.85)
         _ColorBottom ("Fog Colour (underside)",        Color) = (0.42, 0.46, 0.54, 1)
+        [Toggle(_FOG_ABOVE_ONCE)] _AboveOnce ("Top or Underside Colour Once for the Stack (the camera over its foot; off = slice by slice)", Float) = 0
         _EdgeLight   ("Bank Edge Brightening",         Range(0, 1)) = 0.2
         [NoScaleOffset] _NoiseTex ("Noise (RGBA, independent channels)", 2D) = "gray" {}
         [Header(Pattern)]
@@ -98,7 +109,8 @@ Shader "OTT Labs/Rooftop Fog"
         [Header(Merged slices)]
         _Slices    ("Merged Slice Count (0 = every slice draws)", Float) = 0
         _SliceSpan ("Slice Span (object m, bottom to top slice)", Float) = 11
-        [Header(Walls that stand in the fog without a depth texture   OTT City Streets)]
+        _SliceGap  ("Slice Gap (m; a slice nearer the camera's height draws alone; 0 = the nearest slices paint)", Range(0, 1)) = 0.15
+        [Header(Walls that stand in the fog without a depth texture)]
         [NoScaleOffset] _WallMask ("Wall Mask (R the step that is safe, G B the two nearest buildings; no blending)", 2D) = "black" {}
         [NoScaleOffset] _WallBoxes ("Wall Boxes (a column each: centre x z, half size x z; cos, sin, bottom, top)", 2D) = "black" {}
         _WallMaskRect ("Wall Mask Rect (x0, z0, 1 / width, 1 / depth; z 0 = no mask)", Vector) = (0, 0, 0, 0)
@@ -119,13 +131,14 @@ Shader "OTT Labs/Rooftop Fog"
             #pragma fragment frag
             #pragma target 3.0
             #pragma multi_compile_fog
+            #pragma shader_feature_local _FOG_ABOVE_ONCE
             #include "UnityCG.cginc"
             #include "CityDepths.cginc"
 
             fixed4 _Color, _ColorBottom;
             sampler2D _NoiseTex;
             UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
-            #include "DepthGate.cginc"        // QUALITY can switch the depth texture off
+            #include "DepthGate.cginc"        // _UdonDepthOff can switch the depth texture off
             float _Scale, _Coverage, _Softness, _Detail, _BankScale, _BankAmount, _LayerShift, _TopFade;
             float _Speed, _Warp, _Wave, _Thickness, _Density, _Grazing, _UseDepth, _Fresnel, _EdgeLight;
             float _Radius, _EdgeFade, _NearFade;
@@ -133,6 +146,7 @@ Shader "OTT Labs/Rooftop Fog"
             float _BreakClear, _UnderGlowWidth; fixed4 _UnderGlow;
             float _ClosedFloor, _FloorSoft;
             float _Slices, _SliceSpan;
+            float _SliceGap;
             sampler2D _WallMask, _WallBoxes;
             float4 _WallMaskRect;
             float _WallMaskRange;
@@ -151,10 +165,10 @@ Shader "OTT Labs/Rooftop Fog"
                 float4 wp    : TEXCOORD0;   // xyz world position, w radial distance from the sheet centre
                 float4 spos  : TEXCOORD1;   // screen position, z = eye depth of the fragment
                 float3 wn    : TEXCOORD3;
-                float2 above : TEXCOORD4;   // x: 1 = camera above the sheet, 0 = below; y: slice fraction (uv0.x)
+                float2 above : TEXCOORD4;   // x: 1 = camera above the slice, 0 = below (_FOG_ABOVE_ONCE: the stack); y: slice fraction (uv0.x)
                 float restY  : TEXCOORD5;   // world height before the undulation (the pattern's layer shift)
                 float side   : TEXCOORD6;   // merged slices: -1 the drawn slice below the camera, +1 above
-                float3 camWS : TEXCOORD7;   // OTT City Streets: the camera, for the wall walk (port_weather.py)
+                float3 camWS : TEXCOORD7;   // the camera, for the wall walk
                 UNITY_FOG_COORDS(2)
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -185,9 +199,13 @@ Shader "OTT Labs/Rooftop Fog"
                 o.spos = ComputeScreenPos(o.pos);
                 o.spos.z = -UnityWorldToViewPos(wp).z;                    // eye depth of the moved vertex
                 o.wn = UnityObjectToWorldNormal(v.normal);
-                // OTT City Streets: seen from above is taken slice by slice (the camera over this slice, blended over 6 m
-                // of height), not once for the stack: here one stands among the slices
+                // seen from above slice by slice (the camera over this slice, blended over 6 m of height), so the camera
+                // can stand among the slices; with _FOG_ABOVE_ONCE once for the whole stack (the camera over its foot)
+            #if defined(_FOG_ABOVE_ONCE)
+                o.above = float2(step(centre.y, _WorldSpaceCameraPos.y), v.uv.x);
+            #else
                 o.above = float2(saturate((_WorldSpaceCameraPos.y - o.restY) / 6.0 + 0.5), v.uv.x);
+            #endif
                 UNITY_TRANSFER_FOG(o, o.pos);
                 if (_Slices >= 2.0)
                 {
@@ -195,11 +213,11 @@ Shader "OTT Labs/Rooftop Fog"
                     float N = _Slices;
                     float dY = unity_ObjectToWorld._m11 * _SliceSpan / (N - 1.0);
                     float k = round(v.uv.x * (N - 1.0));
-                    // OTT City Streets: the slices that paint lie 0.15 m and more from the camera's height (the near plane
-                    // cuts a nearer one for most rays, and then nothing painted the slices beyond it); a nearer one draws
+                    // the slices that paint lie _SliceGap and more from the camera's height (the near plane cuts a
+                    // nearer one for most rays, and then nothing would paint the slices beyond it); a nearer one draws
                     // itself alone (side 2)
                     float camK = (_WorldSpaceCameraPos.y - unity_ObjectToWorld._m13) / dY;
-                    float epsK = 0.15 / dY;
+                    float epsK = _SliceGap / dY;
                     float kb = clamp(ceil(camK - epsK) - 1.0, -1.0, N - 1.0);
                     float ka = clamp(floor(camK + epsK) + 1.0, 0.0, N);
                     o.side = k == kb ? -1.0 : (k == ka ? 1.0 : (abs(k - camK) <= epsK ? 2.0 : 0.0));
@@ -223,13 +241,11 @@ Shader "OTT Labs/Rooftop Fog"
             #undef FOG_SLICE_FN
             #undef FOG_SAMPLE
 
-            // OTT City Streets: what the depth texture would say about the walls that stand in the sheet, without a
-            // depth texture (Docs/Scene/make_fog_mask.py; its march() is this walk in Python and is tested with
-            // every run). One building against a ray (from cam along dir in the ground plane, climbing rise a
-            // metre): how far along the ray enters one of its boxes, through a side, the top or the underside;
-            // 1e9 if it enters none. A building is one box or a few in neighbouring columns (a negative top
-            // says: the next column is this building's too). A camera inside a box is not cut by it; skip then
-            // says where the ray leaves it.
+            // what the depth texture would say about the walls that stand in the sheet, without a depth texture.
+            // One building against a ray (from cam along dir in the ground plane, climbing rise a metre): how far
+            // along the ray enters one of its boxes, through a side, the top or the underside; 1e9 if it enters
+            // none. A building is one box or a few in neighbouring columns (a negative top says: the next column is
+            // this building's too). A camera inside a box is not cut by it; skip then says where the ray leaves it.
             float FogWallBox(float id, float3 cam, float2 dir, float rise, inout float skip)
             {
                 float hit = 1e9;
@@ -260,8 +276,8 @@ Shader "OTT Labs/Rooftop Fog"
             // A walk from the camera in the ground plane: at every stop the mask names the two buildings that
             // are nearest (they are cut exactly, each once) and how far one may go on without meeting a third.
             // It ends when the wall found lies within that reach, behind the walker, or beyond the sheet.
-            // (cam: the camera from the vertex stage, i.camWS: read here, its per-eye array failed the VR variants
-            // to compile, a Direct3D compiler fault, found by the release gate, round 180)
+            // (cam: the camera from the vertex stage, i.camWS: read here, its per-eye array makes the Direct3D
+            // compiler fail on the VR variants)
             float FogWallDepth(float3 wp, float eyeZ, float3 cam)
             {
                 float2 dir = wp.xz - cam.xz;
@@ -310,7 +326,7 @@ Shader "OTT Labs/Rooftop Fog"
             #if defined(FOGV_ONE)
                 return col;                                                // the drawn slice alone, none behind it
             #endif
-                [branch] if (_Slices < 2.0 || i.side > 1.5)             // OTT City Streets: a slice at the camera's height paints no other
+                [branch] if (_Slices < 2.0 || i.side > 1.5)             // a slice at the camera's height paints no other
                     return col;
 
                 // ---- merged: the slices behind this one along the view ray, farthest first, then this one over them
@@ -350,7 +366,12 @@ Shader "OTT Labs/Rooftop Fog"
                     float eyeZ = -UnityWorldToViewPos(p).z;
                     if (eyeZ >= sceneZ || eyeZ >= _ProjectionParams.z) continue;   // hidden by the opaque scene / beyond the far clip
                     float sc = (Yj - cam.y) / (yc - cam.y);               // the footprint grows with the distance along the ray
-                    fixed4 f = FogSliceGrad(p, distance(p.xz, centre.xz), Yj, frJ, saturate((cam.y - Yj) / 6.0 + 0.5), eyeZ, sceneZ,
+                #if defined(_FOG_ABOVE_ONCE)
+                    float aboveJ = i.above.x;
+                #else
+                    float aboveJ = saturate((cam.y - Yj) / 6.0 + 0.5);
+                #endif
+                    fixed4 f = FogSliceGrad(p, distance(p.xz, centre.xz), Yj, frJ, aboveJ, eyeZ, sceneZ,
                                             UnityWorldToClipPos(p).z, float3(0.0, 1.0, 0.0), gcx * sc, gcy * sc);
                     acc = acc * (1.0 - f.a) + float4(f.rgb * f.a, f.a);
                 }

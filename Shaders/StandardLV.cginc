@@ -1,6 +1,3 @@
-// COPY of StandardLV.cginc of Cyrus Appartment, made by Docs/Scene/port_wet.py, with one edit: a surface's
-// textures from the atlas arrays under _ATLAS_SLICE (SHADER_EDITS in that tool, with the reason). Do not
-// edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -23,21 +20,24 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Surface code of "OTT Labs/Standard LV" and "OTT Labs/Standard LV Transparent" (the pragmas live in the shader
-// files): Unity Standard (metallic) lighting, Bakery MonoSH when lightmapped, VRC Light Volumes for the diffuse
-// ambient when a volume is active, and the door vertex motion of DoorAnim.cginc (a no-op without a door block).
-// Vertex AO (2026-10-02, VertexAO.cs): the vertex colour's alpha multiplies the occlusion (light-volume diffuse and
+// Surface code of "OTT Labs/Standard LV" and "OTT Labs/Standard LV Transparent", also used by the Cutout, Cloth and
+// Grime forms (the pragmas live in the shader files): Unity Standard (metallic) lighting, Bakery MonoSH when
+// lightmapped, VRC Light Volumes for the diffuse ambient when a volume is active, and the door vertex motion of
+// DoorAnim.cginc (a no-op without a door block).
+// Vertex AO: the vertex colour's alpha (the baked AO) multiplies the occlusion (light-volume diffuse and
 // reflections), scaled by _VertexAO; meshes without colours read white.
+// _ATLAS_SLICE: albedo, metal-gloss and normal come from the atlas arrays (AtlasSlice.cginc) instead of the
+// material's textures; occlusion and emission stay the material's.
 
-#ifndef CYRUS_STANDARD_LV_INCLUDED
-#define CYRUS_STANDARD_LV_INCLUDED
+#ifndef WORLD_STANDARD_LV_INCLUDED
+#define WORLD_STANDARD_LV_INCLUDED
 
 #include "StandardLVLighting.cginc"         // SurfaceOutputStandardLV + LightingStandardLV (MonoSH, light volumes)
 #include "DoorAnim.cginc"
 
 sampler2D _MainTex, _MetallicGlossMap, _BumpMap, _OcclusionMap, _EmissionMap;
 #if defined(_ATLAS_SLICE)
-#include "AtlasSlice.cginc"      // OTT City Streets: a surface's textures from the atlas arrays
+#include "AtlasSlice.cginc"      // a surface's textures from the atlas arrays
 #endif
 fixed4 _Color, _EmissionColor;
 half _Glossiness, _GlossMapScale, _Metallic, _BumpScale, _OcclusionStrength, _VertexAO;
@@ -45,12 +45,12 @@ half _Glossiness, _GlossMapScale, _Metallic, _BumpScale, _OcclusionStrength, _Ve
 struct Input
 {
     float2 uv_MainTex;
-    float4 color : COLOR;              // a = baked vertex AO (VertexAO.cs), white without colours
+    float4 color : COLOR;              // a = baked vertex AO, white without colours
 };
 
 void DoorVert(inout appdata_full v)
 {
-    CyrusDoorDeform(v.vertex, v.normal, v.tangent);
+    DoorAnimDeform(v.vertex, v.normal, v.tangent);
 }
 
 void surf(Input IN, inout SurfaceOutputStandardLV o)

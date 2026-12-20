@@ -20,8 +20,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Editor helper of MaterialAtlas.cs (2026-10-02): one mip level of a texture as it is stored (normal maps not unpacked),
-// so the array slices get the importer's own mips. Not shipped.
+// Editor helper of the atlas build: one mip level of a texture as it is stored (normal maps not unpacked), so the
+// array slices get the importer's own mips (Graphics.Blit with _Mip = the level). Editor only: no material uses it.
 Shader "Hidden/OTT Labs/Atlas Mip Blit"
 {
     Properties

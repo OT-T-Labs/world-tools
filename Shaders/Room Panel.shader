@@ -22,15 +22,15 @@
 
 Shader "OTT Labs/Room Panel"
 {
-    // The screen of a room panel (2026-10-03, user: "Redesign all buttons to be small smart home screens using ott ui
-    // builder"). OTT UI Builder bakes every page into one atlas; the RoomPanelController picks the page per panel with
-    // _MainTex_ST (MaterialPropertyBlock, like the Penthouse OS screens) and shows the state without any live UI: up to
-    // eight rects in quad UV (_Sel0.._Sel7 = xMin, yMin, xMax, yMax) mark the chosen keys. Style per slot (_SelStyleA =
-    // slots 0-3, _SelStyleB = 4-7): 0 none, 1 chip (the key lights up: its dark fill turns _SelColor, its light label and
-    // icon turn _SelInk - a remap by luminance between the baked background, fill and label lumas, so the rounded corners
-    // and anti-aliased edges stay), 2 ring (a _SelColor outline, for the colour swatches), +2 = pulsing (a run in
-    // progress), 5 disabled (the key greyed out: a feature this platform lacks, 2026-11-05 the vault's AUDIO on Quest). _InvertRect flashes a pressed key (as the VR Phone / Penthouse OS shaders do). A faint Fresnel reflection
-    // of the reflection probe makes the screen read as glass. Opaque, unlit, one draw per panel.
+    // The screen of a room panel, a small smart home screen. OTT UI Builder bakes every page into one atlas; the
+    // panel's controller picks the page per panel with _MainTex_ST (MaterialPropertyBlock) and shows the state without
+    // any live UI: up to eight rects in quad UV (_Sel0.._Sel7 = xMin, yMin, xMax, yMax) mark the chosen keys. Style per
+    // slot (_SelStyleA = slots 0-3, _SelStyleB = 4-7): 0 none, 1 chip (the key lights up: its dark fill turns
+    // _SelColor, its light label and icon turn _SelInk - a remap by luminance between the baked background, fill and
+    // label lumas, so the rounded corners and anti-aliased edges stay), 2 ring (a _SelColor outline, for the colour
+    // swatches), +2 = pulsing (a run in progress), 5 disabled (the key greyed out: a feature this platform lacks, such
+    // as audio on Quest). _InvertRect flashes a pressed key (as the VR Phone's screen shaders do). A faint Fresnel
+    // reflection of the reflection probe makes the screen read as glass. Opaque, unlit, one draw per panel.
 
     Properties
     {
@@ -210,9 +210,9 @@ Shader "OTT Labs/Room Panel"
             ENDCG
         }
 
-        // depth only (2026-10-06): the camera depth texture is rendered with the ShadowCaster pass; without one these
-        // renderers were invisible to every depth-reading shader (fog volumes, rain bands, Rooftop Fog soft cuts) and
-        // the fog drew over them. No vertex displacement in this shader, so the plain caster matches the geometry.
+        // depth only: the camera depth texture is rendered with the ShadowCaster pass; without one these renderers
+        // are invisible to every depth-reading shader (fog volumes, rain bands, Rooftop Fog soft cuts) and the fog
+        // draws over them. No vertex displacement in this shader, so the plain caster matches the geometry.
         Pass
         {
             Tags { "LightMode" = "ShadowCaster" }

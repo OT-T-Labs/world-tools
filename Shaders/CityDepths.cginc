@@ -24,7 +24,7 @@
 //   the street grid of the city floor (the tower generator's rings: one 17 degree rotation, block pitch 46 / 50 / 54 m
 //   inside 170 / 340 / 540 m, ring roads on the ring borders), and the drifting BREAKS in the fog sea through which
 //   the lower city shows. Every material that uses the breaks must carry the same _BreakTex / _Break / _BreakWind
-//   values (Docs/City/palette_megapolis.py sets them together).
+//   values, so they are set together.
 
 #ifndef CITY_DEPTHS_INCLUDED
 #define CITY_DEPTHS_INCLUDED
@@ -52,10 +52,9 @@ float4 cityCell(float2 xz, float pitch)
 }
 
 // soft grid of street light for glow terms (1 on a street centre, falling off over w metres): both grid axes and the ring
-// roads each on their own, the brightest wins. Until 2026-10-10 it took the NEAREST street per pixel and lit ring roads
-// 1.6x: the ring glow broke off along straight lines wherever a grid street was nearer, and from above the fog sea showed
-// a broken, angular pale ring round the penthouse at 170 m (user: "artefacts in the shadow that is in a circle around the
-// pent house") - the same per-pixel partition that once broke the floor's streets.
+// roads each on their own, the brightest wins. Taking only the NEAREST street per pixel partitions the plane: the ring
+// glow then breaks off along straight lines wherever a grid street is nearer, and from above the fog sea shows a broken,
+// angular pale ring at 170 m.
 float cityStreetGlow(float2 xz, float w)
 {
     float r = length(xz);
@@ -78,7 +77,7 @@ float fogBreak(float2 xz)
 float fogBreakOnRay(float3 wp, float seaLevel)
 {
     float3 cam = _WorldSpaceCameraPos;
-    if (cam.y <= seaLevel) return 1.0;      // under the deck nothing of it lies on the ray: the lower city as it is (was 0 = closed fog)
+    if (cam.y <= seaLevel) return 1.0;      // under the deck nothing of it lies on the ray: the lower city as it is, not closed fog
     if (wp.y >= seaLevel) return 0.0;
     float t = (cam.y - seaLevel) / max(cam.y - wp.y, 1e-3);
     return fogBreak(lerp(cam.xz, wp.xz, t));

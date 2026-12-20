@@ -23,7 +23,7 @@
 #ifndef OTT_SPA_COMMON_INCLUDED
 #define OTT_SPA_COMMON_INCLUDED
 
-// Shared by the jacuzzi's water, bubbles and steam and the showers' steam (2026-10-26).
+// Shared by the jacuzzi's water, bubbles and steam and the showers' steam.
 
 // signed distance to a rounded rectangle in the xz plane: rect = x0, z0, x1, z1 (outer edge), r = corner radius
 float SpaRoundRect(float2 p, float4 rect, float r)

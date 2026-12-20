@@ -20,20 +20,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// AudioLink for the world's own shaders (2026-11-05, user: "Please add audio link to the world. Add a button for the
-// skyroof lights to turn it off and on. As a easteregg, it should also make the static FM holo logo show a real
-// spectrogram instead of the animated one"). The AudioLink package (com.llealloo.audiolink, set up by AudioLinkSetup.cs)
-// analyses the video wall's AudioLink speaker and publishes its data texture globally as _AudioTexture. This reads it
-// the way AudioLink.cginc does (point loads), without including the package, so the shaders also compile in a project
-// without AudioLink (the Quest copy): there the texture is Unity's 4 x 4 default and alAvailable() is false. Disabling
-// AudioLink unbinds the texture as well. Blocks as in AudioLink.cginc 3.1:
+// AudioLink for the world's own shaders (string lights, the hologram's equaliser bars). The AudioLink package
+// (com.llealloo.audiolink) analyses the world's AudioLink speaker and publishes its data texture globally as
+// _AudioTexture. This reads it the way AudioLink.cginc does (point loads), without including the package, so the
+// shaders also compile in a project without AudioLink (a Quest build): there the texture is Unity's 4 x 4 default and
+// alAvailable() is false. Disabling AudioLink unbinds the texture as well. Blocks as in AudioLink.cginc 3.1:
 //   AL_DFT         (0, 4)   240 bins, 24 per octave from 13.75 Hz, over two rows of 128; .g = the EQ'd magnitude the
 //                           4-band analysis averages
 //   AL_FILTERED    (0, 28)  the four bands (y: bass, low mids, high mids, treble), x = 16 smoothing levels, 0 the slowest
 //   AL_FILTEREDVU  (24, 28) the filtered loudness, x = speed 0 (slowest) .. 3; .r = the left channel's RMS
 
-#ifndef CYRUS_AUDIOLINK_LITE
-#define CYRUS_AUDIOLINK_LITE
+#ifndef WORLD_AUDIOLINK_LITE
+#define WORLD_AUDIOLINK_LITE
 
 #ifndef AUDIOLINK_CGINC_INCLUDED
 Texture2D<float4> _AudioTexture;

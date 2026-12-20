@@ -1,10 +1,8 @@
-// OTT City Streets - cloth that hangs from a straight line and moves in the world's wind, in the vertex shader (round
-// 104, the user: "please add an animated vertex shader to BathsFlag"): the baths' flag in its sleeve on the pole. No
-// script runs; the motion is the clock's. Docs/Reference/ClothWave.md.
-// The material says where the cloth hangs from, in the model's own space (PropLibrary writes it from the material's
-// "cloth" in Docs/Models/models.json): _ClothHoist a point of the hoist line, _ClothAlong its direction, _ClothHang how
-// far the fly end hangs under it. A vertex hangs straight down from the point of the line over it, L metres under it,
-// and turns about that point:
+// Cloth that hangs from a straight line and moves in the world's wind, in the vertex shader: a flag in its sleeve on
+// a pole. No script runs; the motion is the clock's.
+// The material says where the cloth hangs from, in the model's own space: _ClothHoist a point of the hoist line,
+// _ClothAlong its direction, _ClothHang how far the fly end hangs under it. A vertex hangs straight down from the
+// point of the line over it, L metres under it, and turns about that point:
 //   across the cloth (about the line's level direction): the wind's push across it, and a swing whose phase lags with
 //   depth, so the cloth bends as it swings and the swing runs down it;
 //   along the cloth (about the level direction across it): the push along it a third as strong (the cloth is edge on
@@ -16,8 +14,8 @@
 // half on the wind clock, so a change of weather quickens or slows it without a jump. A gust rises and falls over 9 and
 // 22 s. _WindDir is the world's wind (0.35, 0, 0.15), as the rain bands, the plants and the signs have it.
 // _TimeOverride > 0 stops the clock there, for a picture.
-// What moves in its vertex shader is drawn where its mesh's bounds say: PropLibrary widens them by 0.7 x the hang
-// across and along. A batch would lose the model's space: the shader turns batching off.
+// What moves in its vertex shader is drawn where its mesh's bounds say: they need 0.7 x the hang more across and
+// along. A batch would lose the model's space: the shader turns batching off.
 
 #ifndef OTT_CLOTH_WAVE_INCLUDED
 #define OTT_CLOTH_WAVE_INCLUDED

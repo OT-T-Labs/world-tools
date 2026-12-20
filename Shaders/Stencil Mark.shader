@@ -22,10 +22,12 @@
 
 Shader "OTT Labs/Stencil Mark"
 {
-    // Marks the visible pixels of a surface in one stencil bit and draws nothing (2026-10-01): the video wall's copy
-    // (Main Screen/Sleep Screen Mask) keeps the screen out of the sleep zones' dim (OTT Labs/Sleep Dim skips marked
-    // pixels). Drawn after every opaque and cutout queue (avatars included) with the depth test on, so whatever stands
-    // in front of the screen is not marked and still dims; pulled 1 unit forward to win against the screen's own depth.
+    // Marks the visible pixels of a surface in one stencil bit and draws nothing; a later shader that tests the bit
+    // leaves those pixels alone (a dim over the view that skips a screen, or a floor that is not drawn where a shaft
+    // opens: OTT Labs/Wet Facade's _HoleBit). Its queue draws it after every opaque and cutout queue (avatars
+    // included) with the depth test on, so whatever stands in front of the surface is not marked; a mark that must
+    // come before the surface it cuts gets an earlier queue on its material. Pulled 1 unit forward to win against the
+    // surface's own depth.
     Properties
     {
         [IntRange] _StencilBit ("Stencil Bit", Range(1, 255)) = 128

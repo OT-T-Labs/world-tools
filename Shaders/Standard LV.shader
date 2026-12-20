@@ -1,6 +1,3 @@
-// COPY of Standard LV.shader of Cyrus Appartment, made by Docs/Scene/port_wet.py, with two edits: a switch
-// to draw both sides, Back by default, and a surface's textures from the atlas arrays (SHADER_EDITS in
-// that tool, with the reasons). Do not edit here.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -25,14 +22,14 @@
 
 Shader "OTT Labs/Standard LV"
 {
-    // Unity Standard (metallic) for the PROBE-LIT objects of the apartment (door leaves, elevator doors, the roof
-    // stairs, glass frames): the same properties and keywords as Standard / Bakery Standard, so a material copy keeps
-    // its look, but the diffuse ambient comes from VRC Light Volumes at the pixel's world position when a volume is
-    // active (a 20 m stair is no longer lit by one probe sample); without volumes the light probes apply as before.
-    // Reflections stay the reflection probes. Lightmapped use decodes Bakery MonoSH like the other Cyrus shaders.
-    // LightingAudit.ProbeLit lists the renderers, LightVolumeMaterials.Convert makes the "<name> LV" copies.
-    // The door leaves swing in the vertex shader (DoorAnim.cginc, driven by ApartmentDoor's property block); on every
+    // Unity Standard (metallic) for PROBE-LIT objects (door leaves, lift doors, long stairs, glass frames): the same
+    // properties and keywords as Standard / Bakery Standard, so a material copy keeps its look, but the diffuse ambient
+    // comes from VRC Light Volumes at the pixel's world position when a volume is active (a 20 m stair is not lit by
+    // one probe sample); without volumes the light probes apply. Reflections stay the reflection probes. Lightmapped
+    // use decodes Bakery MonoSH like the package's other lit shaders.
+    // Door leaves swing in the vertex shader (DoorAnim.cginc, driven by a door behaviour's property block); on every
     // other renderer that code is a no-op. The surface code is shared with "Standard LV Transparent" (StandardLV.cginc).
+    // _Cull Off draws a thin shell from both sides; _ATLAS_SLICE reads the textures from the atlas arrays.
 
     Properties
     {
@@ -46,8 +43,8 @@ Shader "OTT Labs/Standard LV"
         _BumpScale ("Normal Scale", Float) = 1.0
         [Normal] _BumpMap ("Normal Map", 2D) = "bump" {}
         _OcclusionStrength ("Occlusion Strength", Range(0, 1)) = 1.0
-        _VertexAO ("Vertex AO (vertex colour alpha, VertexAO.cs)", Range(0, 1)) = 1.0
-        // OTT City Streets: a surface's textures from the atlas arrays (AtlasSlice.cginc, CitySurfaces.cs)
+        _VertexAO ("Vertex AO (vertex colour alpha)", Range(0, 1)) = 1.0
+        // a surface's textures from the atlas arrays (AtlasSlice.cginc; the atlas tool sets the arrays and slices)
         [Toggle(_ATLAS_SLICE)] _AtlasSliceOn ("Atlas slices", Float) = 0
         [NoScaleOffset] _SliceAlb ("Atlas albedo array", 2DArray) = "" {}
         [NoScaleOffset] _SliceMS ("Atlas metal-gloss array", 2DArray) = "" {}
@@ -58,7 +55,7 @@ Shader "OTT Labs/Standard LV"
         _EmissionMap ("Emission", 2D) = "white" {}
         [Toggle] _LightVolumes ("Use VRC Light Volumes", Float) = 1
         _LightVolumesBias ("Light Volumes bias (m along the normal)", Float) = 0
-        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (OTT City Streets: Off for a thin shell seen from both sides)", Float) = 2
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (Off for a thin shell seen from both sides)", Float) = 2
     }
 
     SubShader

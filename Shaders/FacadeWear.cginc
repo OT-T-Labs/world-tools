@@ -1,5 +1,4 @@
-// OTT Labs/Wet Facade: wear and tear on the dry concrete (2026-10-02, user: "add some wear and tear to outside surfaces
-// with concrete like the walls and balcony and roof tops"). Wear() returns what the dry surface turns into - an albedo
+// OTT Labs/Wet Facade: wear and tear on the dry concrete. Wear() returns what the dry surface turns into - an albedo
 // multiplier and a smoothness lerp - before ApplyWet() wets it, so every stain stays visible in the rain. The META pass
 // applies the same albedo, so Bakery bounces off the worn facade.
 //   - drip streaks: dirty water runs over every exposed top edge (parapets, copings, sills, ledges, the bottom of an
@@ -11,15 +10,14 @@
 //   - floors: sediment along the walls (_WetMask.a); tide marks round the puddles live in ApplyWet (they follow the
 //     water level noise)
 //   - worn edges: convex edges (_WearMask.g = closeness, 30 cm) wear in a soft band that shows the paler concrete
-//     (v2: no tiled pattern, _ChipSoft blurs the outline)
-//   - cracks: traced by WearMaskBaker (from the corners of openings, up and down the walls, across the slabs; they
+//     (no tiled pattern, _ChipSoft blurs the outline)
+//   - cracks: traced paths in _CrackMask (from the corners of openings, up and down the walls, across the slabs; they
 //     taper, branch and stop at edges): a ragged core, a damp halo, lime runs below the leaking wall cracks
 //   - spots (_SpotStyle): damp stains with tide lines, mould colonies, lichen crusts, or all of them
 //   - joints: dirt in the 1 m slab joints, short seepage runs below the 1.5 m wall panel joints
 //   - rust: orange-brown runs below the steel fixtures (_WearMask.b, 2.5 m)
 //   - mottling: slow tone variation of the pours
-// _WearMask comes from WearMaskBaker (Assets/Cyrus/Editor). Without one (black) only the procedural parts show (the
-// roof stair bulkhead's X Roof Concrete). Docs/Wet/README.md "Wear and tear".
+// _WearMask and _CrackMask are baked from the geometry. Without them (black) only the procedural parts show.
 
 #ifndef FACADE_WEAR_INCLUDED
 #define FACADE_WEAR_INCLUDED
@@ -29,7 +27,7 @@
 sampler2D _WetMask;
 sampler2D _WearMask;
 sampler2D _CrackMask;
-sampler2D _MacroMap;      // Wet Facade's macro layer (CYRUS_FACADE_MACRO, 2026-10-12): read through the mask uv like the masks
+sampler2D _MacroMap;      // Wet Facade's macro layer (FACADE_MACRO_APPLY): read through the mask uv like the masks
 float _WearAmount, _StreakAmount, _StreakLength, _LimeShare, _SootAmount, _GrimeAmount;
 float _ChipAmount, _ChipWidth, _ChipSoft, _CrackAmount, _RustAmount, _MottleAmount, _WearDebug, _SpotStyle, _SpotAmount, _JointsOn;
 float _TideAmount, _TideRise;
@@ -72,7 +70,7 @@ float WearPixelMetres(float3 P)
     return 2.0 * distance(P, _WorldSpaceCameraPos) / (unity_CameraProjection._m11 * _ScreenParams.y);
 }
 
-// where design_textures.py painted the joints: floors every 1 m of world x / z, walls every 2 m along the face and
+// where the textures' joints are painted: floors every 1 m of world x / z, walls every 2 m along the face and
 // 1.5 m of height (debug view 5 draws them over the scene to check the alignment)
 float3 fw_seamDebug(float3 P, float2 mp, bool flatTop)
 {
@@ -82,15 +80,14 @@ float3 fw_seamDebug(float3 P, float2 mp, bool flatTop)
     return float3(l, 0.15, 0.15);
 }
 
-// ---------------------------------------------------------------- cracks (traced by WearMaskBaker, _CrackMask)
-// v2 (2026-10-02, user: "build a better crack generator"): the cell-border network read as a regular polygon net.
-// The baker traces real paths - diagonally away from the corners of openings, up and down the walls, across the
-// slabs - as random walks that taper, branch and stop at the edges, and stores a SIGNED distance to them (exact
-// under bilinear filtering). Here: a ragged core of the stored width, a damp halo (water wicks into the concrete
-// round a crack: that band is what reads from a few metres on), pale lime runs below the leaking wall cracks.
-// A function of its own since 2026-11-18: the cracks stay live over the baked wear (WearBaked) - a crack is
-// millimetres wide, a texel of the bake a centimetre. Multiplies the albedo; returns what it adds to the dull sum
-// (before the amount). Call it outside branches (the mask read takes its derivatives).
+// ---------------------------------------------------------------- cracks (traced paths, _CrackMask)
+// The mask holds real paths - diagonally away from the corners of openings, up and down the walls, across the
+// slabs - traced as random walks that taper, branch and stop at the edges (a cell-border network reads as a regular
+// polygon net), as a SIGNED distance to them (exact under bilinear filtering). Here: a ragged core of the stored
+// width, a damp halo (water wicks into the concrete round a crack: that band is what reads from a few metres on),
+// pale lime runs below the leaking wall cracks. A function of its own: the cracks stay live over the baked wear
+// (WearBaked) - a crack is millimetres wide, a texel of the bake a centimetre. Multiplies the albedo; returns what it
+// adds to the dull sum (before the amount). Call it outside branches (the mask read takes its derivatives).
 float fw_cracks(inout WearResult o, float2 uv, float2 mp, float2 wallUV, float wallW, float pxm, float amt, out float crack)
 {
     float4 Cm = tex2D(_CrackMask, uv);
@@ -98,8 +95,8 @@ float fw_cracks(inout WearResult o, float2 uv, float2 mp, float2 wallUV, float w
     crack = 0;
     [branch] if ((Cm.g > 0.004 || Cm.a > 0.004) && _CrackAmount > 0)
     {
-        float cd = abs(Cm.r * 2.0 - 1.0) * 0.04;                           // m to the centre line (WearMaskBaker CrackReach)
-        float hw = Cm.g * 0.003;                                           // half width (CrackMaxHalf)
+        float cd = abs(Cm.r * 2.0 - 1.0) * 0.04;                           // m to the centre line (R: signed, 4 cm reach)
+        float hw = Cm.g * 0.003;                                           // half width (G: up to 3 mm)
         float jag = (fw_vnoise(mp * 240.0) - 0.5) * 0.0011 + (fw_vnoise(mp * 61.0 + 3.7) - 0.5) * 0.0016;
         float wv = max(hw, pxm * 0.6);
         crack = saturate(1.0 - max(cd + jag, 0.0) / wv) * saturate(hw / wv * 1.3);
@@ -107,7 +104,7 @@ float fw_cracks(inout WearResult o, float2 uv, float2 mp, float2 wallUV, float w
     }
     [branch] if (Cm.b > 0.004 && wallW > 0.3 && _CrackAmount > 0)
     {
-        float ld = (1.0 - Cm.b) * 0.5;                                     // m below the crack (WearMaskBaker LimeReach)
+        float ld = (1.0 - Cm.b) * 0.5;                                     // m below the crack (B: 0.5 m reach)
         float cw = 0.035, cid = floor(wallUV.x / cw);
         float3 h = wf_hash32(float2(cid, 41.3));
         float t = saturate(ld / (0.5 * lerp(0.3, 1.0, h.y)));
@@ -123,10 +120,10 @@ float fw_cracks(inout WearResult o, float2 uv, float2 mp, float2 wallUV, float w
 
 // ---------------------------------------------------------------- damp stains (_SpotStyle 1 / 4)
 // irregular stains of 15-80 cm with a faint tide line; th = where the field breaks through (lower where water comes
-// from: under the drip edges, the foot of a wall, sheltered faces, round the puddles). A function of its own since
-// 2026-11-18: over the baked wear the outline stays live against the baked threshold - baked, the 2 cm tide line and
-// the ragged outline went soft within a few metres. Two-layer noise, not the stochastic lattice (2026-10-02):
-// thresholded, the lattice's kinks drew zig-zags along the copings, one row of 32 cm triangles down every edge.
+// from: under the drip edges, the foot of a wall, sheltered faces, round the puddles). A function of its own: over
+// the baked wear the outline stays live against the baked threshold - baked, the 2 cm tide line and the ragged outline
+// go soft within a few metres. Two-layer noise, not the stochastic lattice: thresholded, the lattice's kinks draw
+// zig-zags along the copings, one row of 32 cm triangles down every edge.
 // Call it outside branches (the noise reads take their derivatives).
 float fw_damp(float2 mp, float th, float pxm)
 {
@@ -140,13 +137,13 @@ float fw_damp(float2 mp, float th, float pxm)
 }
 float fw_dampOn() { return ((_SpotStyle > 0.5 && _SpotStyle < 1.5) || _SpotStyle > 3.5) ? 1.0 : 0.0; }
 
-// WEAR_BAKE_PASS (Hidden/Cyrus/Wear Bake, WearBake.cs): everything but the cracks and the damp stains' outline, the
-// dull sum closed without them
+// WEAR_BAKE_PASS (the pass that bakes the wear into _WearBaked): everything but the cracks and the damp stains'
+// outline, the dull sum closed without them
 WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
 {
     WearResult o;
     o.albedoMul = 1; o.smoothMul = 1; o.smoothAdd = 0; o.dull = 0; o.debug = 0; o.spotTh = 0.73;
-#if defined(WETV_NOWEAR)                                                   // (WETV_*: cost variants, PerfLayerProbeSetup "wetv")
+#if defined(WETV_NOWEAR)                                                   // (WETV_*: cost variants, to measure the layers one by one)
     return o;
 #endif
     float amt = _WearAmount;                                               // every part scales with it (0 = none)
@@ -155,8 +152,8 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     float up = gN.y;
     float wallW = 1 - smoothstep(0.55, 0.75, abs(up));
     bool flatTop = up > 0.9;
-    // the wall frame's horizontal axis, snapped to the world axes (WetCommon.cginc wf_wallAxis, 2026-10-02: the columns of
-    // a coping sheared into chevrons at every segment joint)
+    // the wall frame's horizontal axis, snapped to the world axes (WetCommon.cginc wf_wallAxis: unsnapped, the columns of
+    // a coping shear into chevrons at every segment joint)
     float3 T = wf_wallAxis(gN);
     float2 wallUV = float2(dot(P, T), P.y);
     float2 mp = abs(up) > 0.9 ? P.xz : wallUV;                              // soffits too (the wall frame is 1-D there)
@@ -182,7 +179,7 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     float streakD = 0, streakL = 0;
     [branch] if (Wm.r > 0.004 && wallW > 0.3)
     {
-        float dist = (1.0 - Wm.r) * 4.0;                                   // m below the edge (WearMaskBaker DripReach)
+        float dist = (1.0 - Wm.r) * 4.0;                                   // m below the edge (R: 4 m reach)
         float ends = Wm.a;
         float s = wallUV.x, y = P.y;
         float cw = 0.11;
@@ -207,10 +204,10 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
         drib *= saturate((cw3 / pxm - 1.5) * 0.5);
         run = max(run, drib * brk);
         bool lime = wf_hash32(float2(cid, 9.1)).x < _LimeShare;
-        // wide fainter washes, 42 cm columns. v2 (2026-10-02): a straight-sided profile times the depth fade drew V tips
-        // that all started at the edge in a fixed grid - on a 30 cm coping face only the tips show, a row of chevrons
-        // down the whole roof edge. Now each wash builds up from its own depth below the edge (0-25 cm), its centre is
-        // jittered and its profile round (zero at the column border)
+        // wide fainter washes, 42 cm columns. Each wash builds up from its own depth below the edge (0-25 cm), its centre
+        // is jittered and its profile round (zero at the column border): a straight-sided profile times the depth fade
+        // draws V tips that all start at the edge in a fixed grid - on a 30 cm coping face only the tips show, a row of
+        // chevrons down the whole roof edge
         float cw2 = 0.42, cid2 = floor(s / cw2);
         float3 h2 = wf_hash32(float2(cid2, 5.9));
         float3 h2b = wf_hash32(float2(cid2, 15.3));
@@ -227,7 +224,7 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     o.albedoMul *= 1.0 + 2.2 * saturate(streakL * _StreakAmount * amt);
     o.dull += 1.2 * streakD * _StreakAmount + 0.6 * streakL * _StreakAmount;
 
-    // ---------------------------------------------------------------- panel joints (painted by design_textures.py: floors
+    // ---------------------------------------------------------------- panel joints (painted into the textures: floors
     // every 1 m of world x / z, walls every 1.5 m of height - debug view 5 checks the alignment)
     float joint = 0, seep = 0, seepL = 0;
     [branch] if (flatTop && _JointsOn > 0.5)
@@ -268,7 +265,7 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     float grime = 0, sed = 0;
     [branch] if (M.a > 0.004 && wallW > 0.3)
     {
-        float h = (1.0 - sqrt(M.a)) * 0.35;                                // m above the floor (WetFacadeBaker corner)
+        float h = (1.0 - sqrt(M.a)) * 0.35;                                // m above the floor (the wet mask's corner, A)
         float top = 0.16 + 0.12 * fw_vnoise(float2(wallUV.x * 3.3, 7.1)) + 0.05 * fw_vnoise(float2(wallUV.x * 13.0, 2.3));
         float band = smoothstep(top + 0.04, top - 0.06, h);
         float spk = step(0.7, fw_noiseLod(mp * 2.9, 2.9, pxm).a) * smoothstep(top + 0.18, top, h);
@@ -276,7 +273,7 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     }
     [branch] if (flatTop && M.a > 0.2)
     {
-        float d = (1.0 - sqrt(M.a)) * 0.3;                                 // m from the wall (WetFacadeBaker corner)
+        float d = (1.0 - sqrt(M.a)) * 0.3;                                 // m from the wall (the wet mask's corner, A)
         float w = 0.05 + 0.06 * fw_vnoise(P.xz * 2.7);
         sed = smoothstep(w + 0.03, w - 0.02, d) * lerp(0.5, 1.0, fw_noiseLod(P.xz * 1.9, 1.9, pxm).g);
     }
@@ -288,7 +285,7 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     float rust = 0;
     [branch] if (Wm.b > 0.004 && wallW > 0.3)
     {
-        float rd = (1.0 - Wm.b) * 2.5;                                     // m below the fixture (WearMaskBaker RustReach)
+        float rd = (1.0 - Wm.b) * 2.5;                                     // m below the fixture (B: 2.5 m reach)
         float cw = 0.045, cid = floor(wallUV.x / cw);
         float3 h = wf_hash32(float2(cid, 13.3));
         float t = saturate(rd / (2.5 * lerp(0.15, 1.0, h.y)));
@@ -301,15 +298,14 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     o.dull += 0.9 * rust * _RustAmount;
 
     // ---------------------------------------------------------------- worn convex edges
-    // v2 (2026-10-02, user: "the wear on the edges of the roof look too repeating, it should be more blurred"): the pale
-    // aggregate came from the noise texture tiled every 16 cm and thresholded into crisp patches with black holes - the
-    // same camo stamped along every edge. Now a soft worn band: its depth wanders in slow runs, its outline spreads by
-    // _ChipSoft (0 = a crisp break, 1 = a blurred one), and the paler concrete inside is mottled by hash value noise
-    // (5 and 2 cm, no period along an edge, the finer one fading out under ~2 cm per pixel); no holes.
+    // a soft worn band: its depth wanders in slow runs, its outline spreads by _ChipSoft (0 = a crisp break, 1 = a
+    // blurred one), and the paler concrete inside is mottled by hash value noise (5 and 2 cm, no period along an edge,
+    // the finer one fading out under ~2 cm per pixel); no holes. A tiled noise thresholded into crisp patches would
+    // stamp the same camo along every edge.
     float chip = 0, chipTone = 1;
     [branch] if (Wm.g > 0.75 && _ChipAmount > 0)                           // within 7.5 cm of a convex edge
     {
-        float e = (1.0 - Wm.g) * 0.3;                                      // m to the edge (WearMaskBaker EdgeReach)
+        float e = (1.0 - Wm.g) * 0.3;                                      // m to the edge (G: 30 cm reach)
         float wv = _ChipWidth * lerp(0.2, 1.5, smoothstep(0.2, 0.9, fw_vnoise(mp * 2.3 + 1.9)));
         float rag = (fw_vnoise(mp * 17.0 + 3.1) - 0.5) * 0.8 + (fw_vnoise(mp * 41.0 + 4.3) - 0.5) * 0.35 * (1.0 - _ChipSoft);
         float spread = lerp(0.15, 0.9, _ChipSoft);                        // the outline's spread, in band depths
@@ -329,12 +325,12 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     o.dull += fw_cracks(o, uv, mp, wallUV, wallW, pxm, amt, crack);
 #endif
 
-    // ---------------------------------------------------------------- spots (user, same day: "one that generates these spots")
-    // The spots the user saw were round cell blobs of a first blotch layer. _SpotStyle:
+    // ---------------------------------------------------------------- spots
+    // _SpotStyle:
     //   1 damp stains: irregular stains of 15-80 cm with a faint tide line where the water comes from (under the drip
     //     edges, the foot of a wall, sheltered faces, round the puddles)
     //   2 mould colonies: soft dark round colonies of 2-15 cm with fuzzy outlines, overlapping in clusters, satellite
-    //     speckle round them - the natural form of those spots
+    //     speckle round them
     //   3 lichen: pale crusts of 2-5 cm with a lighter rim on the exposed faces and the tops, a few orange ones
     //   4 mixed: all three
     float dampS = 0, lichen = 0, mould = 0;
@@ -415,7 +411,7 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
 
     o.debug = 0;
 #if defined(_WET_DEBUG)                                                    // the debug views: compiled in by the material's toggle
-    [branch] if (_WearDebug > 0.5)                                       // (fw_seamDebug ran on every pixel before 2026-10-31)
+    [branch] if (_WearDebug > 0.5)                                       // (fw_seamDebug only while a view is on)
     o.debug = _WearDebug < 1.5 ? Wm.rgb : (_WearDebug < 2.5 ? float3(streakD + streakL, chip, crack) :
               (_WearDebug < 3.5 ? float3(rust, saturate(soot), grime + sed) :
               (_WearDebug < 4.5 ? float3(o.dull, o.albedoMul.g * 0.5, 0) :
@@ -424,15 +420,15 @@ WearResult Wear(float3 P, float3 gN, float2 uv, float pxm)
     return o;
 }
 
-// ---------------------------------------------------------------- the baked wear (2026-11-18, WearBake.cs)
-// Wear() depends on the world position, the masks and the pixel footprint only, and it was 0.8 ms of the exterior's
-// 1.45 ms at lounge_east on the GTX 1070 Ti. WearBake renders it once into the mask uv (the footprint = a texel):
+// ---------------------------------------------------------------- the baked wear (_WEAR_BAKED)
+// Wear() depends on the world position, the masks and the pixel footprint only (measured: 0.8 ms of a facade view's
+// 1.45 ms on a GTX 1070 Ti). The wear bake renders it once into the mask uv (the footprint = a texel):
 //   _WearBaked   rgb = the albedo factor / WEAR_BAKE_RANGE (sRGB), a = the dull sum, closed
 //   _WearBaked2  r = the worn edge's smoothness lerp, g = the moss's static noise sum (WetFacade.cginc ApplyWet:
 //                (n1 - 0.5) * 0.6 + (algae - 0.5) * 0.45 * wallW, x WEAR_BAKE_MOSS + 0.5), b = n1 (the tip tint),
 //                a = the damp stains' threshold, (th - WEAR_BAKE_TH) / WEAR_BAKE_TH
 // The cracks and the damp stains' outline stay live over it (fw_cracks, fw_damp: what is finer than a texel).
-// Rebake after the masks or a wear value change: WearBake.Check tells.
+// Rebake after the masks or a wear value change.
 #define WEAR_BAKE_RANGE 4.0
 #define WEAR_BAKE_MOSS 0.9
 #define WEAR_BAKE_TH 0.4

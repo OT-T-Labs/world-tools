@@ -20,8 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Editor check of VertexAO.cs (2026-10-02): the vertex colour's alpha (the baked AO) as grey, times a soft key light so
-// the shapes read. VertexAO.Debug(true) puts it on every AO target, Debug(false) puts the materials back. Not shipped.
+// Editor check of the vertex AO: the vertex colour's alpha (the baked AO) as grey, times a soft key light so the
+// shapes read. The vertex AO tool's debug view puts it on every AO target and then puts the materials back. Editor
+// only: no material uses it.
 Shader "Hidden/OTT Labs/Vertex AO Debug"
 {
     SubShader

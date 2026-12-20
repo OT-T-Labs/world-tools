@@ -22,8 +22,8 @@
 
 Shader "OTT Labs/City Hologram"
 {
-    // The city's commercial holograms (CityHologramGenerator.cs builds the meshes, one object per advert under
-    // City/Holograms). Additive light, no depth write: every part is a projection, so back faces add to the glow.
+    // The city's commercial holograms (a generator builds the meshes, one object per advert). Additive light, no depth
+    // write: every part is a projection, so back faces add to the glow.
     // The meshes are stored in their rest pose; the vertex shader animates them in object space (the object can be
     // moved, turned and scaled freely):
     //   uv1.x anim  0 static
@@ -39,20 +39,19 @@ Shader "OTT Labs/City Hologram"
     //                 that share further than the base), breathes a little while open, dims to 60 % as a bud (all
     //                 its petals lie over each other), then the whole plant turns
     //                 about the y axis at LOTUS_SPIN (anim 1 parts with that rate turn with it: pads, stalks)
-    //               4 equaliser bar: top vertices (uv2.x = 1) rise with a beat-driven level of bar uv1.y; with the vault
-    //                 lights' AUDIO on (the global _UdonHoloSpectrum, CyrusStringLights.StringLights) and AudioLink
-    //                 running, the real spectrum of the video wall instead (2026-11-05, the user's easter egg: "make the
-    //                 static FM holo logo show a real spectrogram instead of the animated one"): bar i = ten DFT bins
-    //                 (5/12 octave) from 39 Hz, bar 19 ends at 12.5 kHz
+    //               4 equaliser bar: top vertices (uv2.x = 1) rise with a beat-driven level of bar uv1.y; with the
+    //                 global _UdonHoloSpectrum on (the world's audio switch sets it) and AudioLink running, the real
+    //                 spectrum of AudioLink's source instead: bar i = ten DFT bins (5/12 octave) from 39 Hz, bar 19
+    //                 ends at 12.5 kHz
     //   uv0 = (u, v, part, aux); parts (fragment):
-    //     0 shell   rim-lit volume (fish, strands, petals, bars), pattern by uv and aux: 1 the old koi patches, 2 bar
+    //     0 shell   rim-lit volume (fish, strands, petals, bars), pattern by uv and aux: 1 plain koi patches, 2 bar
     //               segments, 3.x koi skin (uv = scale coordinates along / around, KOI_ROWS around the body: a net of
     //               scale edges with a glint running over it; the fraction = scale strength, 0 on the head), 4.x the
     //               same as a kohaku (white skin, the vertex colour in patches on the back), 5 fin membrane (u = ray
     //               coordinate, v = root -> tip: glowing rays, a bright outer edge; also the lotus stamens);
-    //               Docs/City/koi_gen.py; 6 lotus petal (u = -1 .. 1 across, v = base -> tip: a thin membrane, veins
-    //               fanning from the base, the margin as a bright line, a pulse of light running to the tip), 7 lily pad
-    //               (u = vein coordinate around, v = centre -> rim: radial veins, a bright rim); Docs/City/lotus_gen.py.
+    //               6 lotus petal (u = -1 .. 1 across, v = base -> tip: a thin membrane, veins fanning from the base,
+    //               the margin as a bright line, a pulse of light running to the tip), 7 lily pad (u = vein coordinate
+    //               around, v = centre -> rim: radial veins, a bright rim).
     //               A triangle never mixes two aux classes (the value is interpolated).
     //     1 sheet   texture _Logo (alpha = coverage), e.g. the OT&T logo slices
     //     2 beam    projector light cone from the emitter: soft across (facing), fading upwards, rising motes
@@ -64,10 +63,10 @@ Shader "OTT Labs/City Hologram"
     //     8 water   pond surface (uv = metres from the centre, aux = its radius): ripple rings running outward
     // Look: _Tint x vertex colour; world-height scanlines, a rising sweep, flicker with rare dropouts, glitch tears
     // (vertex bands jump sideways for a frame), the city's haze and fog deck like the traffic lights.
-    // _MERGED (2026-10-02, draw calls): every hologram in ONE mesh (CityHologramGenerator.Merge): positions stay in each
-    // hologram's object space, uv3..uv5 = the rows of its localToWorld matrix, uv6 = (_Tint as the shader sees it
-    // (linear), _Gain), uv7 = (_Brand, _Seed, _Fill, _Rim); _ScreenCycle.y = _Seed x 16 (as Build sets it). Additive and
-    // ZWrite Off, so one draw in any order equals the nine.
+    // _MERGED (one draw call): every hologram in ONE mesh (the generator's merge): positions stay in each hologram's
+    // object space, uv3..uv5 = the rows of its localToWorld matrix, uv6 = (_Tint as the shader sees it (linear),
+    // _Gain), uv7 = (_Brand, _Seed, _Fill, _Rim); _ScreenCycle.y = _Seed x 16 (as the generator's build sets it).
+    // Additive and ZWrite Off, so one draw in any order equals the separate ones.
 
     Properties
     {
@@ -102,7 +101,7 @@ Shader "OTT Labs/City Hologram"
         [NoScaleOffset] _BreakTex ("Break Noise (RainCloudNoise)", 2D) = "gray" {}
         _Break      ("Breaks (tile m, threshold, softness, drift m/s)", Vector) = (300, 0.55, 0.06, 1.2)
         _BreakWind  ("Break Wind (xz)", Vector) = (0.35, 0, 0.15, 0)
-        [Header(Rain bands mirrored from City Rain Bands mat by RainBandSync)]
+        [Header(Rain bands mirrored from the rain bands material)]
         [NoScaleOffset] _NoiseTex ("Band Noise (RainCloudNoise)", 2D) = "gray" {}
         _WindDir     ("Band Wind Direction (xz)", Vector) = (0.35, 0, 0.15, 0)
         _RainAmount  ("Rain Band Opacity", Range(0, 1)) = 0.32
@@ -184,8 +183,8 @@ Shader "OTT Labs/City Hologram"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            #define KOI_ROWS 24.0           // scale rows around the koi (ROWS in Docs/City/koi_gen.py)
-            #define LOTUS_SPIN 0.05         // rad/s of the lotus and its pond (SPIN in Docs/City/lotus_gen.py)
+            #define KOI_ROWS 24.0           // scale rows around the koi (the koi mesh generator's ROWS)
+            #define LOTUS_SPIN 0.05         // rad/s of the lotus and its pond (the lotus mesh generator's SPIN)
 
             float h11(float x) { return frac(sin(x * 12.9898) * 43758.5453); }
 
@@ -260,7 +259,7 @@ Shader "OTT Labs/City Hologram"
                     if (v.uv2.x > 0.0)
                     {
                         // a paired fin strokes about its root line (uv2.zw = root y, z; uv2.x = amplitude in rad): the root
-                        // stays in the body, only the blade swings; the two sides mirror each other (2026-10-14)
+                        // stays in the body, only the blade swings; the two sides mirror each other
                         float sw = v.uv2.x * sin(t * 1.4 + v.uv1.y * 3.0) * sign(v.uv2.w);
                         float cs = cos(sw), sn = sin(sw);
                         float2 d = p.yz - v.uv2.zw;
@@ -270,7 +269,7 @@ Shader "OTT Labs/City Hologram"
                     else if (v.uv2.x < 0.0) p.z -= v.uv2.x * sin(v.uv2.z - t * 3.2 + v.uv1.y);   // soft fin edge
                     float bob = 0.9 * sin(t * 0.31 + v.uv1.y * 2.0 - along * 0.04);
                     float3 c = float3(R * cos(th), v.uv1.w + bob, R * sin(th));
-                    // the cross-section stands across the waving centreline, not across the circle (2026-11-16)
+                    // the cross-section stands across the waving centreline, not across the circle
                     float3 nb = normalize(N + T * slope), tb = normalize(N * slope - T);
                     p = c + N * wave + nb * p.z + float3(0.0, p.y, 0.0);
                     n = normalize(tb * n.x + float3(0, 1, 0) * n.y + nb * n.z);   // x runs nose -> tail

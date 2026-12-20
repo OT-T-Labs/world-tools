@@ -1,29 +1,27 @@
-// COPY of WetFacade.cginc of Cyrus Appartment, made by Docs/Scene/port_wet.py, with this world's edits of the wet layer
-// (SHADER_EDITS in that tool: what the rain reaches). Do not edit here.
 // OTT Labs/Wet Facade: the wet layer over Bakery/Standard (MonoSH) for the exterior shell.
 // ApplyWet() edits the FragmentCommonData that FRAGMENT_SETUP built from the facade textures:
 //   - wetness from the baked rain exposure (_WetMask.g): darker albedo, a glossy water film that slowly runs down
 //   - running drops on walls (RainRunners.cginc): 3-6 mm drops gather, slide down in hops and stop, their trails a
 //     wet line in a darker soaked band that dries back
-//   - moss (_WetMask.r) broken up by world-space noise, cushions from a moss scan (v3), never under standing water
-//   - puddles on floors (_WetMask.b = depth, _PuddleLevel = water level) with flat water and rain ripples
-// The mask comes from WetFacadeBaker (Assets/Cyrus/Editor), the noise from Docs/Wet/gen_wet_noise.py. The rain helpers
-// (hashes, stochastic noise, rivulets, rain rings) live in WetCommon.cginc, shared with OTT Labs/Wet Metal.
-// Rain amount: RainState.cginc (TerminalController's RAIN, faded: impacts in seconds, flow in ~25 s, wetness in ~90 s).
-// v2 (2026-09-28): the detail noise is sampled stochastically (wf_noise_st) wherever it covers metres of surface -
-// film patches, pools, moss patches, algae - so nothing repeats every noise tile any more (user: "the wetness on the
-// concrete looks too repeating"); pools also follow a 11 m field so the water gathers in a few irregular pools.
+//   - moss (_WetMask.r) broken up by world-space noise, cushions from a moss scan, never under standing water
+//   - puddles on floors (_WetMask.b = depth, _PuddleLevel = water level) with flat water and rain ripples, and ripples
+//     where a fall of water lands (_Splash0 .. _Splash8, SplashGrad)
+// The mask comes from the wet mask bake (world/wet_mask_bake), the detail noise is _WetNoise. The rain helpers
+// (hashes, stochastic noise, rivulets, rain rings, splashes) live in WetCommon.cginc, shared with OTT Labs/Wet Metal.
+// Rain amount: RainState.cginc (the weather's RAIN, faded: impacts in seconds, flow in ~25 s, wetness in ~90 s).
+// The detail noise is sampled stochastically (wf_noise_st) wherever it covers metres of surface - film patches, pools,
+// moss patches, algae - so nothing repeats every noise tile; pools also follow an 11 m field so the water gathers in a
+// few irregular pools.
 
 #ifndef WET_FACADE_INCLUDED
 #define WET_FACADE_INCLUDED
 
 #if defined(_FACADE_PIECES)
-// One material for the facade's three tile pieces (2026-10-12, optimization round; FacadePieces.cs). The wall /
-// concrete / edge submeshes are one, and each piece's uv0 sits PIECE_SPAN x its index further along u - constant per
-// triangle, so derivatives and filtering are untouched (the facade's own uv0 stays within +-128). The fragment takes the
-// index back and samples that piece's maps with its tiling, everything through the wall albedo's sampler (the Standard
-// maps are not sampled then). Matches Standard's MetallicSetup / PerPixelWorldNormal / Emission for _METALLICGLOSSMAP,
-// _NORMALMAP and _EMISSION.
+// One material for the facade's three tile pieces (_FACADE_PIECES). The wall / concrete / edge submeshes are one, and
+// each piece's uv0 sits PIECE_SPAN x its index further along u - constant per triangle, so derivatives and filtering
+// are untouched (the facade's own uv0 stays within +-128). The fragment takes the index back and samples that piece's
+// maps with its tiling, everything through the wall albedo's sampler (the Standard maps are not sampled then). Matches
+// Standard's MetallicSetup / PerPixelWorldNormal / Emission for _METALLICGLOSSMAP, _NORMALMAP and _EMISSION.
 #define PIECE_SPAN 256.0
 UNITY_DECLARE_TEX2D(_Piece0Tex);
 UNITY_DECLARE_TEX2D_NOSAMPLER(_Piece0Bump); UNITY_DECLARE_TEX2D_NOSAMPLER(_Piece0MS);
@@ -88,9 +86,9 @@ float _Wetness, _WetDarken, _WetGloss, _WallWetMin, _FloorWetMin, _WetFlow;
 float _RivWidth, _RivStrength, _RivGloss;
 float4 _MossColor, _MossTip;
 float _MossAmount, _MossContrast, _MossScale, _MossGloss, _MossBump;
-// OTT City Streets (port_wet.py, round 178): the moss scan's three maps share one sampler, the albedo's (they are
-// imported alike in every material: repeat, bilinear, aniso 8). The forward pass without a lightmap reads the light
-// volumes as well and went over Direct3D's 16 samplers ("maximum ps_4_0 sampler register index (16) exceeded").
+// The moss scan's three maps share one sampler, the albedo's: import them alike (repeat, bilinear, aniso 8). The
+// forward pass without a lightmap reads the light volumes as well, and with a sampler a map it goes over Direct3D's 16
+// samplers ("maximum ps_4_0 sampler register index (16) exceeded").
 UNITY_DECLARE_TEX2D(_MossTex); UNITY_DECLARE_TEX2D_NOSAMPLER(_MossNormal); UNITY_DECLARE_TEX2D_NOSAMPLER(_MossMask);
 #if defined(UNITY_SEPARATE_TEXTURE_SAMPLER)
 #define MOSS_GRAD(tex, uv, dx, dy) tex.SampleGrad(sampler_MossTex, uv, dx, dy)
@@ -99,9 +97,9 @@ UNITY_DECLARE_TEX2D(_MossTex); UNITY_DECLARE_TEX2D_NOSAMPLER(_MossNormal); UNITY
 #endif
 float _MossScan, _MossTile, _MossCover, _MossNormalScale;
 
-// The cushion-moss scan (v3, 2026-10-02; ambientCG Moss003, CC0, prepared by Docs/Wet/prep_moss.py): colour stored as
-// 0.35 x the scan's colour over its mean (so `albedo` averages 1 and the tints set the level), the OpenGL normal, and a
-// mask with the height (mean 0.5), the ambient occlusion and the smoothness.
+// The cushion-moss scan (ambientCG Moss003, CC0): colour stored as 0.35 x the scan's colour over its mean (so `albedo`
+// averages 1 and the tints set the level), the OpenGL normal, and a mask with the height (mean 0.5), the ambient
+// occlusion and the smoothness.
 struct MossScan { float3 albedo; float3 nrm; float height, ao, gloss; };
 
 // Non-repeating like wf_noise_st (WetCommon.cginc): three taps at random offsets on a triangle lattice, but with sharpened
@@ -110,7 +108,7 @@ struct MossScan { float3 albedo; float3 nrm; float height, ao, gloss; };
 // from the unbroken uv.
 struct MossTaps { float2 o1, o2, o3, dx, dy; float3 w; };
 
-// the mask taps: height, ao, gloss (2026-10-31: split from the colour and normal taps, which only the pixels where the moss
+// the mask taps: height, ao, gloss (apart from the colour and normal taps, which only the pixels where the moss
 // breaks through need - SampleMossColour)
 MossScan SampleMossMask(float2 uv, out MossTaps L)
 {
@@ -172,11 +170,11 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
     // frames: floors run on world xz, walls on (along the wall, height)
     float up = gN.y;
     // flat tops (up > 0.9) run on world xz and nothing flows there; walls AND slopes run on (along the edge, height),
-    // so water always runs downhill (a slope on world xz made the film slide along the side cornices)
+    // so water always runs downhill (on world xz a slope's film would slide along the side cornices)
     float wallW = 1 - smoothstep(0.55, 0.75, abs(up));
     bool flatTop = up > 0.9;
     bool flatAny = abs(up) > 0.9;                     // soffits on xz too: the wall frame has one constant y there
-    float3 T = wf_wallAxis(gN);                                          // snapped to the world axes (2026-10-02)
+    float3 T = wf_wallAxis(gN);                                          // snapped to the world axes
     float2 wallUV = float2(dot(P, T), P.y);
     float2 mp = flatAny ? P.xz : wallUV;
     float3 mT = flatAny ? float3(1, 0, 0) : T;
@@ -191,8 +189,8 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
 
     // film variation: flat tops = unrepeated 3 m patches under a 16 m drift (drier crowns, wetter dips) with fine
     // grain; walls = unrepeated streak columns that slowly run down
-    // (2026-10-31: the noise reads take their derivatives before the branch - with them inside, fxc flattened it and
-    // every pixel paid both sides, 12 filtered reads)
+    // (the noise reads take their derivatives before the branch - with them inside, fxc flattens it and every pixel
+    // pays both sides, 12 filtered reads)
     float streak;
     float2 uA = mp * 0.3, uB = mp * 0.061 + 7.3, uC = mp * 1.7 + 2.9, uW = float2(mp.x * 0.45, mp.y * 0.08 + t * 0.025 * _WetFlow * flow);
     float2 dAx = ddx(uA), dAy = ddy(uA), dBx = ddx(uB), dBy = ddy(uB), dCx = ddx(uC), dCy = ddy(uC), dWx = ddx(uW), dWy = ddy(uW);
@@ -236,7 +234,7 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
     float flatW = smoothstep(0.85, 0.95, up);
     // pools: unrepeated 2.7 m detail under an 11 m field, so the water gathers in a few irregular pools per roof
     // instead of one blob per noise tile
-    // (read in the branch since 2026-10-31: walls and dry floors paid its 6 filtered reads)
+    // (read in the branch: walls and dry floors skip its 6 filtered reads)
     float2 uP1 = P.xz * 0.37, uP2 = P.xz * 0.09 + 3.1;
     float2 dP1x = ddx(uP1), dP1y = ddy(uP1), dP2x = ddx(uP2), dP2y = ddy(uP2);
 #if !defined(WETV_NOPUDDLE)
@@ -247,7 +245,7 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
         puddle = smoothstep(0.0, _PuddleEdge, depth) * flatW;
         rim = smoothstep(-0.1, 0.0, depth) * flatW;
         // wear: the high-water line of the pool (_TideRise above the water level) leaves a sediment line, and the band
-        // between it and the water a faint film (2026-10-02, FacadeWear.cginc)
+        // between it and the water a faint film (FacadeWear.cginc)
         float hiW = depth + _TideRise;
         tide = (smoothstep(-0.012, 0.0, hiW) * (1.0 - smoothstep(0.0, 0.025, hiW)) * 0.8 + smoothstep(0.0, 0.06, hiW) * 0.3) * flatW;
     }
@@ -257,15 +255,14 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
     // ---------------------------------------------------------------- moss
     // the baked field says how dense; the moss itself is made of cushions: only the highest cushions at the fringe,
     // closing up toward the core but always with dark gaps; algae streaks run down walls.
-    // v3 (2026-10-02, user: "add some more moss to the texture, try to find a better mossy look"): the cushions come from
-    // the moss scan (SampleMossScan) - its height decides which cushion tops break through, its colour (tip / base tints
-    // over the scan's own variation, darkened in its occlusion) and its normal (on the frame's dP/du, dP/dv) make them.
-    // _MossScan 0 = v2's procedural cushions (_WetNoise.r)
+    // With the moss scan (SampleMossMask, SampleMossColour) its height decides which cushion tops break through, its
+    // colour (tip / base tints over the scan's own variation, darkened in its occlusion) and its normal (on the frame's
+    // dP/du, dP/dv) make them. _MossScan 0 = procedural cushions (_WetNoise.r)
 #if defined(WETV_NOMOSS)
     float moss = 0;
 #else
     // the patch noise and the algae streaks are static: from the bake with _WEAR_BAKED (six filtered reads less on
-    // every pixel, 0.21 ms of the exterior's 1.45 at lounge_east, 2026-11-18)
+    // every pixel, 0.21 ms of a facade view's 1.45 ms, measured)
   #if defined(_WEAR_BAKED)
     float n1 = bakedMoss.y;
     float mossF = M.r * _MossAmount + bakedMoss.x - 0.1;
@@ -276,7 +273,7 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
   #endif
     float density = smoothstep(0.3, 0.3 + _MossContrast * 2, mossF) * (1 - puddle) * saturate(1 - rim * 0.6);
     float moss = 0;
-    // (_MOSSSCAN_ON: the [Toggle]'s keyword, a shader feature since 2026-11-18 - the other path is not compiled)
+    // (_MOSSSCAN_ON: the [Toggle]'s keyword, a shader feature - the other path is not compiled)
   #if defined(_MOSSSCAN_ON)
     {
         [branch] if (density > 0.001)
@@ -287,8 +284,8 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
             [branch] if (moss > 0.001)
             {
                 SampleMossColour(ms, mt);
-                // the light tips at the fringe and on the high cushions; the dense cores (the walls behind the ivy) deep
-                // and dark like the old moss there - lighter cores lit whole ivy walls up as pale green clouds
+                // the light tips at the fringe and on the high cushions; the dense cores (walls behind ivy) deep
+                // and dark - lighter cores light whole ivy walls up as pale green clouds
                 float tipT = saturate((ms.height - 0.5) * 1.6 + 0.5 - (density - 0.5) * 0.8 + (n1 - 0.5) * 0.5);
                 float3 mcol = ms.albedo * lerp(_MossColor.rgb, _MossTip.rgb, tipT) * lerp(0.55, 1.0, ms.ao);
                 mcol *= lerp(1.0, 0.62, smoothstep(0.55, 1.0, density));
@@ -341,7 +338,7 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
     }
     // rings on the puddles, fainter ones in the water film on every floor the rain reaches
     float ringAmp = _RippleStrength * rainNow.x * flatW * max(puddle + 0.25 * rim * (1 - puddle), _FilmRipple * saturate((expo - 0.4) * 2.5) * (1 - moss));
-    // a ring's crest is ~2 cm wide: below ~1 px it only sparkles (the aliasing probe lit the puddles beyond ~8 m), so
+    // a ring's crest is ~2 cm wide: below ~1 px it only sparkles (measured: it lights the puddles beyond ~8 m), so
     // the ripple normal fades out with the pixel footprint (the decal rings carry their own distance fade)
     // (pxm: the distance footprint from the rivulet section above)
     ringAmp *= smoothstep(0.7, 2.0, 0.06 * _RingCell / max(pxm, 1e-5));
@@ -353,10 +350,13 @@ WetResult ApplyWet(inout FragmentCommonData s, float2 uv, float3 gN, float dull,
         float2 g = RippleGrad(P.xz, t);
         n = normalize(n - float3(g.x, 0, g.y) * ringAmp);
     }
-    // OTT City Streets: where a fall of water lands the floor is rippled: in full where water stands, faintly in the
+    // where a fall of water lands the floor is rippled: in full where water stands, faintly in the
     // film beside it, as the rain's rings are (SplashGrad, WetCommon.cginc); it fades with the pixel's footprint as they do
-    float splashAmount;
-    float2 splashG = SplashGrad(P.xz, t, splashAmount);
+    // the landings fill the slots from the first, so an empty first slot means none: the loop is skipped
+    float splashAmount = 0.0;
+    float2 splashG = 0.0;
+    [branch] if (_Splash0.z > 0.0)
+        splashG = SplashGrad(P.xz, t, splashAmount);
     [branch] if (splashAmount > 0.0)
         n = normalize(n - float3(splashG.x, 0, splashG.y) * (_RippleStrength * flatW * max(puddle, 0.3) * smoothstep(0.7, 2.0, 0.03 * _RingCell / max(pxm, 1e-5))));
 #endif

@@ -23,23 +23,21 @@
 // The rain-band field shared by City Rain Bands (which draws it on its ring sheets) and the emissive city shaders
 // (traffic glow, lane lights, holograms, neon signs), which attenuate their light by the rings that lie between the
 // camera and the fragment. Transparent objects are not in the depth texture the ring shader softens against and
-// queue order cannot sort concentric sheets around the viewer, so before this a ring BEHIND a hologram veiled it
-// as much as one in front (2026-09-28, user: "the koi renders behind the fog"). The emissive shaders now draw
-// after the rings and multiply by rbTransmittance(): the product of (1 - ring alpha) over every ring the segment
-// camera -> point crosses, evaluated with exactly this field, so a band in front veils a light and a band behind
-// never does.
+// queue order cannot sort concentric sheets around the viewer, so a ring BEHIND a hologram would veil it as much as
+// one in front. The emissive shaders draw after the rings and multiply by rbTransmittance(): the product of
+// (1 - ring alpha) over every ring the segment camera -> point crosses, evaluated with exactly this field, so a band
+// in front veils a light and a band behind never does.
 //
-// Ring layout mirrors CityRainBandsGenerator: 7 cylinders around RB_CENTRE, bottom -590 m (hf 0 at -30), top 110 + 0.32 R,
-// streak tiles of ~24 m (an integer count per ring), ring index 0 = outermost. Every material that includes this
-// carries the same band properties; RainBandSync.Apply copies them from City Rain Bands.mat (the hologram build
-// calls it). The including shader declares _SeaLevel before the include. Define RB_VERTEX before including to
-// sample with tex2Dlod (vertex shaders); the ring shader's fragment keeps tex2D and its mip selection.
+// Ring layout (the ring mesh's generator matches it): 7 cylinders around RB_CENTRE, bottom -590 m (hf 0 at -30), top
+// 110 + 0.32 R, streak tiles of ~24 m (an integer count per ring), ring index 0 = outermost. Every material that
+// includes this carries the same band properties, copied from the City Rain Bands material. The including shader
+// declares _SeaLevel before the include. Define RB_VERTEX before including to sample with tex2Dlod (vertex
+// shaders); the ring shader's fragment keeps tex2D and its mip selection.
 //
-// 2026-10-01 (user: "add another rain level: Storm: High winds, lots of lightning and rain"): the field follows the
-// world's weather (WeatherState.cginc): the rain bands' opacity and coverage scale with the rain amount (none when dry,
-// more and denser in a storm), the fog masses thin out with FOG off, and the bands, fog masses and ragged tops move on
-// the wind clock (faster in a gale, slower in a calm, never jumping); the streaks' slant grows with the wind and they
-// keep falling at their own pace.
+// The field follows the world's weather (WeatherState.cginc): the rain bands' opacity and coverage scale with the rain
+// amount (none when dry, more and denser in a storm), the fog masses thin out with FOG off, and the bands, fog masses
+// and ragged tops move on the wind clock (faster in a gale, slower in a calm, never jumping); the streaks' slant grows
+// with the wind and they keep falling at their own pace.
 #ifndef RAIN_BANDS_INCLUDED
 #define RAIN_BANDS_INCLUDED
 
@@ -79,14 +77,13 @@ float rbAlpha(float3 wp, float arc, float hf, float ring, float R, float soft, f
     float2 w = normalize(_WindDir.xz + float2(1e-4, 0.0)); float2 pw = float2(-w.y, w.x);
     float along = dot(wp.xz, w), across = dot(wp.xz, pw);
 
-    // ---- rain bands: squall lines stretched across the wind, moving along it. Calmer since 2026-10-01 (user: "the
-    // rain bands are shifting shape too fast ... reduce sharp edges or flickering states"): the 2.7x finer detail
-    // octave drifts at 0.37 of the band speed (at the full speed its shapes turned over 2.7x faster than the bands'
-    // and popped in and out at the coverage edge), it weighs less, and the edge is soft (+-0.2, was +-0.12)
+    // ---- rain bands: squall lines stretched across the wind, moving along it. The 2.7x finer detail octave drifts at
+    // 0.37 of the band speed (at the full speed its shapes would turn over 2.7x faster than the bands' and pop in and
+    // out at the coverage edge), it weighs less, and the edge is soft (+-0.2), so the bands do not flicker
     float2 qb = float2((along - tw * _BandSpeed) / _BandLength, across / _BandWidth);
     float2 qd = float2((along - tw * _BandSpeed * 0.37) / _BandLength, across / _BandWidth) * 2.7 + 0.31;
-    // (RBV_*: cost variants of the ring shader, Docs/Rendering/tools/rb_variants.py + probe set "fogv"; inert without a
-    // define. RBV_NOTEX keeps the arithmetic and drops every lookup: what the lookups cost against the arithmetic)
+    // (RBV_*: cost variants of the ring shader for measurements, inert without a define. RBV_NOTEX keeps the
+    // arithmetic and drops every lookup: what the lookups cost against the arithmetic)
   #if defined(RBV_NOTEX) || defined(RBV_NOBAND)
     float b = 0.62;
   #else
@@ -148,7 +145,7 @@ float rbAlpha(float3 wp, float arc, float hf, float ring, float R, float soft, f
     return saturate(dens) * top * soft * ringFade;
 }
 
-// ---- candidates (2026-11-19, RB_SPLIT: the ring shader with RBV_VERT or RBV_COLS; not used otherwise) ----------------
+// ---- candidates (RB_SPLIT: the ring shader with RBV_VERT or RBV_COLS; not used otherwise) ----------------------------
 // On a ring every lookup position of the field is affine in the world position along a column quad and everything else
 // is the same for the whole frame or ring. rbColumn works that out per VERTEX, rbAlphaSplit is what is left for the
 // fragment: the lookups and the shaping - the same picture (RBV_VERT). With RB_COLS (RBV_COLS) the three slow, round

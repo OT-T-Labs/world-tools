@@ -1,9 +1,7 @@
-// OTT City Streets - "OTT Labs/Standard LV Cutout" for cloth that moves in the wind: the baths' flag hanging from its
-// pole (round 104, the user: "please add an animated vertex shader to BathsFlag"). The surface and the light are the
-// cut-out's (../City/StandardLV.cginc, the Appartment's, copied by Docs/Scene/port_wet.py), so the cloth takes the same
-// light as the stickers' sheet it is printed on; the vertex moves as ClothWave.cginc says. The cut-out's properties, so
-// a material keeps its values (PropLibrary: mode "cloth"). No batching: the motion is reckoned in the model's own
-// space, which a batch gives up.
+// "OTT Labs/Standard LV Cutout" for cloth that moves in the wind: a flag hanging from its pole. The surface and the
+// light are the cut-out's (StandardLV.cginc), so the cloth takes the same light as a cut-out sheet beside it; the
+// vertex moves as ClothWave.cginc says. The cut-out's properties, so a material keeps its values. No batching: the
+// motion is reckoned in the model's own space, which a batch gives up.
 Shader "OTT Labs/Standard LV Cloth"
 {
     Properties

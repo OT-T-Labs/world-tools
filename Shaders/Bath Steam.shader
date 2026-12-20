@@ -1,7 +1,3 @@
-// COPY of Assets/Cyrus/Shaders/Bath Steam.shader of Cyrus Appartment, made by Docs/Scene/port_fire.py: its average light comes from the VRC Light Volumes instead of the renderer's light probe,
-// it never reads the camera depth texture (this world renders none), and how soft the pool's
-// column ends at its outline is a value (_EdgeSoft).
-// Do not edit here: change EDITS in that tool.
 // MIT License
 //
 // Copyright (c) 2026 Cyrie
@@ -26,13 +22,12 @@
 
 Shader "OTT Labs/Bath Steam"
 {
-    // Steam over the jacuzzi and in the showers (2026-10-26, user: "add steam to the showers when they are turned on ...
-    // for the jacuzzi, add some steam that rises"). A mesh, like the world's fog (BathSteam.cs builds it): world-fixed
-    // sheets in three families - vertical sheets facing x, vertical sheets facing z and horizontal slices - over the
-    // steam's box, all sampling one 3D density field. Each sheet adds the optical depth of the slab it stands for, scaled
-    // by how squarely the view meets it and normalised over the three families (sum of f_k cos^2 = 1), so the steam
-    // integrates to the same thickness from every angle and a family seen edge-on fades out instead of showing its
-    // lines. Nothing turns with the viewer.
+    // Steam over a pool and in showers, or smoke over a fire (the pool shape). A mesh, like the fog (a script builds
+    // it): world-fixed sheets in three families - vertical sheets facing x, vertical sheets facing z and horizontal
+    // slices - over the steam's box, all sampling one 3D density field. Each sheet adds the optical depth of the slab
+    // it stands for, scaled by how squarely the view meets it and normalised over the three families (sum of f_k
+    // cos^2 = 1), so the steam integrates to the same thickness from every angle and a family seen edge-on fades out
+    // instead of showing its lines. Nothing turns with the viewer.
     //   mesh: normal = the sheet's axis, uv0.x = the thickness of the slab the sheet stands for (m)
     // Shapes (_SHAPE_SHOWER off / on):
     //   pool    a thin mist on the water and wisps lifting off it, inside the tub outline and spreading as they rise;
@@ -40,9 +35,12 @@ Shader "OTT Labs/Bath Steam"
     //   shower  wisps rising round the falling water and off the floor where it lands (the fast lag), the shower zone
     //           filling from the ceiling down and a haze spreading under the ceiling (the slow lag); off = cleared
     // The levels come from SharedSwitch's lag record (SwitchState.cginc); with the steam gone the vertex shader collapses
-    // every sheet, so a cleared steam draws nothing. Lit per vertex: the probe SH's average (isotropic scatter) plus the
-    // reflection probe behind the steam (forward scatter, the window and the downlights glow through it). Soft contact
-    // with the depth texture, fades near the camera. Premultiplied alpha, ZWrite off, after the water and the bubbles.
+    // every sheet, so a cleared steam draws nothing. Lit per vertex: the average light (isotropic scatter) of the VRC
+    // Light Volumes at the vertex (the light probes where no volume is; with _LightVolumes off the renderer's light
+    // probe), plus the reflection probe behind the steam (forward scatter, the window and the downlights glow through
+    // it). With _SOFT_CONTACT a soft contact with the depth texture (it needs one; _UdonDepthOff switches it off),
+    // without it the steam meets nothing. Fades near the camera. Premultiplied alpha, ZWrite off, after the water and
+    // the bubbles.
 
     Properties
     {
@@ -60,7 +58,9 @@ Shader "OTT Labs/Bath Steam"
         _Ambient    ("Ambient Light", Range(0, 4)) = 1.1
         _Forward    ("Back Light (forward scatter)", Range(0, 4)) = 0.6
         _Desaturate ("Desaturate the Room Light", Range(0, 1)) = 0.3
+        [ToggleUI] _LightVolumes ("Use VRC Light Volumes (off = the renderer's light probe)", Float) = 1
         _SoftDepth  ("Soft Contact (m)", Range(0.01, 0.5)) = 0.1
+        [Toggle(_SOFT_CONTACT)] _SoftContact ("Soft Contact With the Depth Texture (needs one)", Float) = 0
         _NearFade   ("Camera Near Fade (m)", Range(0.05, 1.5)) = 0.35
         _EdgeFade   ("Box Edge Fade (m)", Range(0.01, 0.5)) = 0.12
         _SheetStep  ("Sheet Spacing x, y, z (m) for the view weighting, 0 = cos squared", Vector) = (0, 0, 0, 0)
@@ -78,6 +78,7 @@ Shader "OTT Labs/Bath Steam"
         _WispHeight ("Wisp Fade Height (m)", Range(0.05, 1.5)) = 0.3
         _Spread     ("Spread as it rises", Range(0, 1)) = 0.3
         _EdgeSoft   ("Pool: how soft the column ends at its outline (m)", Range(0.02, 1)) = 0.07
+        _EdgeOffset ("Pool: the column's edge moved outward from its outline (m)", Range(-0.1, 0.1)) = 0
         _MistAmount ("Mist on the Water", Range(0, 3)) = 1
         [HDR] _BelowColor ("Light from the Water", Color) = (0.2, 0.75, 0.7, 1)
         _BelowHeight ("Light from the Water: fade height (m)", Range(0.02, 1)) = 0.3
@@ -106,6 +107,7 @@ Shader "OTT Labs/Bath Steam"
             #pragma target 3.0
             #pragma multi_compile_fog
             #pragma shader_feature_local _SHAPE_SHOWER
+            #pragma shader_feature_local _SOFT_CONTACT
             #include "UnityCG.cginc"
             #include "SwitchState.cginc"
             #include "SpaCommon.cginc"
@@ -114,11 +116,12 @@ Shader "OTT Labs/Bath Steam"
             half4 _Color;
             sampler3D _NoiseTex;
             UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
-            #include "DepthGate.cginc"        // QUALITY can switch the depth texture off
+            #include "DepthGate.cginc"        // _UdonDepthOff can switch the depth texture off
             float _Density, _NoiseScale, _Stretch, _Rise, _Swirl, _Warp, _Wisp, _WispWidth, _Coverage;
             float _Ambient, _Forward, _Desaturate, _SoftDepth, _NearFade, _EdgeFade;
             float4 _BoxMin, _BoxMax, _Source, _Levels, _Rect, _SheetStep;
             float _Radius, _Base, _MistHeight, _WispHeight, _Spread, _MistAmount, _BelowHeight, _EdgeSoft;
+            float _EdgeOffset, _LightVolumes;
             half4 _BelowColor;
             float _Column, _ColumnAmount, _FillAmount, _HazeAmount, _HazeSpread;
 
@@ -176,10 +179,12 @@ Shader "OTT Labs/Bath Steam"
                 o.nk = float4(normalize(mul((float3x3)unity_ObjectToWorld, v.normal)), v.uv.x);
                 o.lv = lv;
                 float3 V = normalize(_WorldSpaceCameraPos - wp);
-                // isotropic scatter = the average radiance (the SH's constant term), forward scatter = what lies behind
+                // isotropic scatter = the average radiance (the SH's constant term), forward scatter = what lies behind;
+                // the average from the VRC Light Volumes, or with _LightVolumes off from the renderer's light probe
                 float3 L0, L1r, L1g, L1b;
                 LightVolumeSH(wp, L0, L1r, L1g, L1b);
                 half3 avg = max(L0, 0.0);
+                if (_LightVolumes < 0.5) avg = ShadeSH9(half4(0, 0, 0, 1));
                 half4 back = UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, -V, 5.0);
                 half3 lit = avg * _Ambient + min(DecodeHDR(back, unity_SpecCube0_HDR), 4.0) * _Forward;
                 o.light = _Color.rgb * lerp(lit, dot(lit, half3(0.2126, 0.7152, 0.0722)), _Desaturate);
@@ -200,13 +205,13 @@ Shader "OTT Labs/Bath Steam"
             }
 
             // the rising, swirling pattern: x billows, y wisps (both 0..1). The coarse octave warps it (turbulence), per
-            // pixel since 2026-11-06: interpolated over the mesh cells it bent the wisps along the triangle edges
+            // pixel: interpolated over the mesh cells it would bend the wisps along the triangle edges
             float2 Pattern(float3 p)
             {
                 float3 q = NoiseSpace(p, _Time.y);
                 q += (tex3Dlod(_NoiseTex, float4(q * 0.41 + float3(0.13, -_Time.y * 0.013, 0.57), 0)).rgb - 0.5) * _Warp;
                 q.y /= _Stretch;
-                // one lookup (2026-10-26, was two): R the base octave, B the texture's own finer octave as the detail,
+                // one lookup: R the base octave, B the texture's own finer octave as the detail,
                 // G breaks the billows up, A (cells) the wisps
                 float4 n = tex3D(_NoiseTex, q);
                 float base = n.r * 0.72 + n.b * 0.28;
@@ -248,9 +253,9 @@ Shader "OTT Labs/Bath Steam"
                 bool rayMean = _SheetStep.y > 0.0 && abs(i.nk.y) < 0.5;
                 [branch] if (_SheetStep.y > 0.0)
                 {
-                    // shares by how densely the ray crosses each family, (|cos| / spacing)^w (2026-11-06, user: a "grid like
-                    // pattern" in the jacuzzi's steam); the families a ray crosses sparsely, whose single sheets would show,
-                    // give way to the ones it crosses densely
+                    // shares by how densely the ray crosses each family, (|cos| / spacing)^w, so the sheets show no grid:
+                    // the families a ray crosses sparsely, whose single sheets would show, give way to the ones it crosses
+                    // densely
                     float pw = _SheetStep.w > 0.0 ? _SheetStep.w : 4.0;
                     float3 q = pow(av / _SheetStep.xyz, pw);
                     float qk = pow(ck / dot(abs(i.nk.xyz), _SheetStep.xyz), pw);
@@ -289,9 +294,14 @@ Shader "OTT Labs/Bath Steam"
                     float haze = exp(-max(cy, 0.0) / hazeT) * (1.0 - smoothstep(0.0, 0.15 + slow * _HazeSpread, zsd)) * _HazeAmount * slow;
                     float bound = _Density * (nearK * (column + splash * 0.8) + fill + haze);
                     if (bound * w < 2e-3) discard;                     // under 0.2 % opacity: nothing to draw
-                // soft contact with the scene (after the shape: empty space never fetches the depth)
+                // soft contact with the scene through the depth texture (_SOFT_CONTACT; after the shape: empty space
+                // never fetches the depth); without it the steam meets nothing
                 float sceneZ = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.spos)));
+                #if defined(_SOFT_CONTACT)
+                if (DEPTH_OFF) sceneZ = 1e9;
+                #else
                 sceneZ = 1e9;
+                #endif
                 w *= saturate((sceneZ - i.spos.w) / _SoftDepth);
                     float2 pat = Pattern(p);
                     float wisps = lerp(pat.x, pat.y, _Wisp);
@@ -301,7 +311,7 @@ Shader "OTT Labs/Bath Steam"
                     float h = p.y - _Source.y;                          // above the water
                     float H = _BoxMax.y - _Source.y;
                     float sd = SpaRoundRect(p.xz, _Rect, _Radius) - h * _Spread;
-                    float env = _Density * level * (1.0 - smoothstep(-_EdgeSoft * 1.15, _EdgeSoft * 0.85, sd)) * (1.0 - smoothstep(H * 0.5, H * 0.97, h));
+                    float env = _Density * level * (1.0 - smoothstep(-_EdgeSoft * 1.15, _EdgeSoft * 0.85, sd - _EdgeOffset)) * (1.0 - smoothstep(H * 0.5, H * 0.97, h));
                     float mist, lift;
                     [branch] if (rayMean)
                     {
@@ -319,9 +329,14 @@ Shader "OTT Labs/Bath Steam"
                     mist *= _MistAmount;
                     lift *= smoothstep(0.0, 0.03, h) * (1.0 + agit * 0.6);
                     if (env * (mist + lift) * w < 2e-3) discard;
-                // soft contact with the scene (after the shape: empty space never fetches the depth)
+                // soft contact with the scene through the depth texture (_SOFT_CONTACT; after the shape: empty space
+                // never fetches the depth); without it the steam meets nothing
                 float sceneZ = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.spos)));
+                #if defined(_SOFT_CONTACT)
+                if (DEPTH_OFF) sceneZ = 1e9;
+                #else
                 sceneZ = 1e9;
+                #endif
                 w *= saturate((sceneZ - i.spos.w) / _SoftDepth);
                     float2 pat = Pattern(p);
                     float density = env * (mist * lerp(0.45, 1.0, pat.x) + lift * lerp(pat.x, pat.y, _Wisp));

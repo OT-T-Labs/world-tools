@@ -20,18 +20,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Running drops on walls and glass (2026-10-01, user: "the concrete shows issues with the running droplets, they look
-// too big, sometimes their head is cut ... Make them more realistic and apply the same look to the windows that have
-// rain on them"). One model for OTT Labs/Wet Facade and Wet Metal (WetCommon.cginc WallRunners) and OTT Labs/Rain
-// Glass, everything in metres:
-//  - Size: a running drop is 3-6 mm wide (head radius `radius` x 0.7..1.35), its trail a third of that. The old layers
-//    drew heads a fifth of a column wide - 2.5 to 7 cm on the walls, 3 to 6 cm on the windows.
+// Running drops on walls and glass, one model for OTT Labs/Wet Facade and Wet Metal (WetCommon.cginc WallRunners)
+// and OTT Labs/Rain Glass, everything in metres:
+//  - Size: a running drop is 3-6 mm wide (head radius `radius` x 0.7..1.35), its trail a third of that.
 //  - No cuts: the surface is cut into columns `cw` wide and, per column, segments 0.5-1.4 m tall at their own offset. A
 //    segment hosts one drop at a time: it gathers (grows in place), slides down - stick-slip hops on rough concrete, a
 //    stuttering creep on glass - stops as a bead and dries up before the segment's next drop. Its start, path and stop
-//    keep a margin of the drop's own size to every edge of the segment and the column, so no cell edge ever cuts it.
-//    The old runners were drawn in passes that wrapped at the pass length and meandered past the column edge: a head
-//    at the wrap or the edge was cut straight.
+//    keep a margin of the drop's own size to every edge of the segment and the column, so no cell edge ever cuts it
+//    (a head where a pass wraps or that meanders past the column edge would be cut straight).
 //  - Glass (porous 0): the trail breaks up into a line of tiny beads, and the drop sweeps a clear lane through the
 //    static beads that only fills again slowly (Rain Glass multiplies its bead layers by 1 - clear).
 //  - Porous concrete (porous 1): the trail is a continuous wet line inside a darker soaked band that dries back from
@@ -124,8 +120,8 @@ RainRunner RainRunnerLayer(float2 p, float t, float cw, float seed, float densit
     float hopP = (floor(xh) + smoothstep(0.3, 0.95, frac(xh))) / hops;
     float creep = pr + 0.025 * sin(pr * 6.2832 * (2.0 + he.z * 2.0)) * sin(pr * 3.1416);
     float yh = y0 + D * lerp(creep, hopP, stick);                       // the head, metres down the segment
-    // nothing of this drop reaches a pixel outside these bounds (2026-10-31: the path's sines and the drop and trail maths
-    // ran for every pixel of the column): the head and its soak within r + halo + aa of it (0.6 x squeezed above it), the
+    // nothing of this drop reaches a pixel outside these bounds (so the path's sines and the drop and trail maths do not
+    // run for every pixel of the column): the head and its soak within r + halo + aa of it (0.6 x squeezed above it), the
     // trail, its lane and soak from y0 - r down to the head, within 1.5 r + halo + aa of the path - every term is exactly 0
     // beyond (their smoothsteps saturate)
     float reachH = r + halo + aa;
@@ -133,7 +129,7 @@ RainRunner RainRunnerLayer(float2 p, float t, float cw, float seed, float densit
     float fade = 1.0 - smoothstep(0.78, 0.98, tau / period);
 
     // ---- path: nearly straight down - a slight slant over the run, a long gentle meander and a faint roughness kink -
-    // always inside latMax (|centre| + |slant| + amplitudes <= 0.95 latMax). A quicker wiggle read as worms.
+    // always inside latMax (|centre| + |slant| + amplitudes <= 0.95 latMax). A quicker wiggle reads as worms.
     float centre = (he.z - 0.5) * latMax * 0.6;
     float slant = (he.w - 0.5) * latMax * 0.5 / D;                     // per metre of run
     float a1 = he.w * 6.2832, a2 = he.y * 9.0;

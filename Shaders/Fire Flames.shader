@@ -20,10 +20,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Gas flames of the roof lounge's fire table and the lanterns' candles (Docs/RoofLounge): additive, unlit, no textures.
-// Every flame is three vertical quads fixed in world space, 60 degrees apart (user 2026-10-22: the camera-facing
-// billboards "should be fixed in world space"); a quad seen edge-on fades out, so from any side one or two of them carry
-// the flame and none shows as a bright line. uv = (across 0..1, up 0..1), uv1 = (seed, mode): mode 0 = a flame from rising
+// Gas flames of a fire table, candles and small fires: additive, unlit, no textures.
+// Every flame is three vertical quads fixed in world space, 60 degrees apart, not a camera-facing billboard; a quad
+// seen edge-on fades out, so from any side one or two of them carry the flame and none shows as a bright line.
+// uv = (across 0..1, up 0..1), uv1 = (seed, mode): mode 0 = a flame from rising
 // value noise (_Time only, no script), mode 1 = the glowing bed (flickering embers in the fire glass, a flat quad).
 Shader "OTT Labs/Fire Flames"
 {

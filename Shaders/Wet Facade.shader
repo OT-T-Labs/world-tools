@@ -1,11 +1,8 @@
-// COPY of Wet Facade.shader of Cyrus Appartment, made by Docs/Scene/port_wet.py, with this world's edits of the wet layer
-// (SHADER_EDITS in that tool: what the rain reaches). Do not edit here.
 // OTT Labs/Wet Facade - Bakery/Standard (metallic, MonoSH + non-linear SH, always normal map / metallic-gloss map /
 // emission) with a wet layer for the exterior shell: water film, rivulets, moss, puddles with rain ripples and
-// lightmap specular on the water. Surface logic in WetFacade.cginc, mask baked by WetFacadeBaker.
-// Built 2026-09-27 for Builindg Outside.mat (user: "concrete outside more wet, moss where the vines connect,
-// puddling on the balcony floor"). Wear and tear on the dry concrete since 2026-10-02 (FacadeWear.cginc, mask baked by
-// WearMaskBaker). Docs/Wet/README.md.
+// lightmap specular on the water. Surface logic in WetFacade.cginc, the wet mask from the wet mask bake
+// (world/wet_mask_bake). Wear and tear on the dry concrete in FacadeWear.cginc. Without a lightmap the ambient light
+// comes from the VRC Light Volumes (_LightVolumes 1) or the light probes (0).
 Shader "OTT Labs/Wet Facade"
 {
     Properties
@@ -53,7 +50,7 @@ Shader "OTT Labs/Wet Facade"
         _MossGloss("Smoothness (wet)", Range(0, 1)) = 0.42
         _MossBump("Bump Height (m, procedural cushions)", Range(0, 0.02)) = 0.002
         [Toggle] _MossScan("Moss Scan (off = procedural cushions)", Float) = 1
-        [NoScaleOffset] _MossTex("Moss Scan Colour (Docs/Wet/prep_moss.py)", 2D) = "gray" {}
+        [NoScaleOffset] _MossTex("Moss Scan Colour (0.35 x colour over its mean)", 2D) = "gray" {}
         [NoScaleOffset][Normal] _MossNormal("Moss Scan Normal", 2D) = "bump" {}
         [NoScaleOffset] _MossMask("Moss Scan Mask (R height, G AO, B smoothness)", 2D) = "gray" {}
         _MossTile("Scan Tile (m)", Range(0.1, 2)) = 0.42
@@ -72,7 +69,7 @@ Shader "OTT Labs/Wet Facade"
         _RingSize("Ring Radius (cells, = Splash Rings)", Range(0.1, 0.6)) = 0.42
         _RippleStrength("Ripple Strength", Range(0, 1)) = 0.35
         _FilmRipple("Rings outside Puddles", Range(0, 1)) = 0.35
-        // OTT City Streets: where a fall of water lands (x, z, radius in metres, strength; radius 0 = off)
+        // where a fall of water lands (x, z, radius in metres, strength; radius 0 = off)
         _Splash0("Splash 0", Vector) = (0, 0, 0, 0)
         _Splash1("Splash 1", Vector) = (0, 0, 0, 0)
         _Splash2("Splash 2", Vector) = (0, 0, 0, 0)
@@ -82,7 +79,7 @@ Shader "OTT Labs/Wet Facade"
         _Splash6("Splash 6", Vector) = (0, 0, 0, 0)
         _Splash7("Splash 7", Vector) = (0, 0, 0, 0)
         _Splash8("Splash 8", Vector) = (0, 0, 0, 0)
-        // OTT City Streets: the stencil bit whose marked pixels this material leaves out (0 = none), and how it is compared
+        // the stencil bit whose marked pixels this material leaves out (0 = none), and how it is compared
         [IntRange] _HoleBit("Hole: stencil bit", Range(0, 255)) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)] _HoleComp("Hole: compare (Always = draw everywhere)", Float) = 8
 
@@ -101,39 +98,40 @@ Shader "OTT Labs/Wet Facade"
         _CrackAmount("Cracks", Range(0, 1.5)) = 1
         [Enum(Off,0,Damp Stains,1,Mould Colonies,2,Lichen,3,Mixed,4)] _SpotStyle("Spots", Float) = 2
         _SpotAmount("Spot Amount", Range(0, 2)) = 1
-        [Toggle] _JointsOn("Painted Joints (1 m slabs, 1.5 m panels: design_textures.py)", Float) = 1
+        [Toggle] _JointsOn("Painted Joints (1 m slabs, 1.5 m panels)", Float) = 1
         _RustAmount("Rust Runs", Range(0, 1.5)) = 0.8
         _RustTint("Rust Tint (albedo multiplier, raw: no gamma)", Vector) = (2.2, 0.95, 0.45, 0)
         _MottleAmount("Mottling", Range(0, 0.5)) = 0.15
         _TideAmount("Puddle Tide Marks", Range(0, 1)) = 0.6
         _TideRise("Tide Line above the Water", Range(0, 0.3)) = 0.12
         [Enum(Off,0,Mask RGB,1,Streak Chip Crack,2,Rust Soot Grime,3,Dull Albedo,4,Joint Grid,5,Damp Lichen Mould,6)] _WearDebug("Wear Debug View", Float) = 0
-        // 2026-11-18 (the wet shader's cost round): what the facade never runs is compiled in only on request, and the
-        // wear comes from a bake (WearBake.cs; FacadeWear.cginc WearBaked) - switch the bake off to tune the wear live
+        // what the facade never runs is compiled in only on request, and the wear can come from a bake (FacadeWear.cginc
+        // WearBaked) - switch the bake off to tune the wear live
         [Toggle(_WEAR_GROWTH)] _WearGrowth("Mould / Lichen compiled in (Spots 2 - 4)", Float) = 0
-        [Toggle(_WEAR_BAKED)] _WearBakedOn("Wear from the Bake (WearBake.Bake)", Float) = 0
+        [Toggle(_WEAR_BAKED)] _WearBakedOn("Wear from the Bake", Float) = 0
         [NoScaleOffset] _WearBaked("Baked Wear (RGB albedo factor / 4, A dull)", 2D) = "grey" {}
         [NoScaleOffset] _WearBaked2("Baked Wear 2 (R worn edge, G moss noise, B moss patch)", 2D) = "black" {}
 
         [Header(Lighting and Debug)]
         _LmSpecWet("Lightmap Specular on Water", Range(0, 2)) = 0.35
-        _AlbedoGain("Albedo Gain (exterior sky compensation, SkyCompensation.cs)", Range(0.25, 8)) = 1
+        // 1: a renderer without a lightmap takes its ambient light from the VRC Light Volumes when the scene has them;
+        // 0: from the light probes
+        [Toggle] _LightVolumes("Use VRC Light Volumes (without a lightmap)", Float) = 1
+        _AlbedoGain("Albedo Gain (sky compensation)", Range(0.25, 8)) = 1
         _WetTimeOverride("Time Override (screenshots, 0 = live)", Float) = 0
         [Enum(Off,0,Mask RGB,1,Moss Film Puddle,2,Corner,3)] _WetDebug("Debug View", Float) = 0
         [Toggle(_WET_DEBUG)] _WetDebugOn("Debug Views compiled in (this and the wear's)", Float) = 0
 
         [Header(Tile pieces and the mask uv set)]
-        // 2026-10-12, ShellTiles.Facade: the masks above and the macro map below are read through uv1 (the lightmap uv,
-        // unique) when this is 1 and through uv0 when it is 0 (the old one-atlas set); the albedo / normal / metallic /
-        // emission maps always tile on uv0
+        // the masks above and the macro map below are read through uv1 (the lightmap uv, unique) when this is 1 and
+        // through uv0 when it is 0 (one atlas over uv0); the albedo / normal / metallic / emission maps always tile on uv0
         [Enum(uv0,0,uv1 lightmap,1)] _UVSec("Mask UV Set", Float) = 0
         [HideInInspector] _DetailAlbedoMap("(its tiling feeds the mask uv - keep 1,1,0,0)", 2D) = "grey" {}
         [NoScaleOffset] _MacroMap("Macro (R albedo x2, G smoothness offset x2 around 0.5, B puddle stains; mask uv)", 2D) = "grey" {}
 
         [Header(One material for the facade pieces)]
-        // 2026-10-12, FacadePieces (optimization round): the wall / concrete / edge submeshes are merged into one and each
-        // piece's uv0 is moved by 256 x its index in u; FacadePieces.Apply writes the maps and tiling below from F Wall /
-        // F Concrete / F Edge (keep _MainTex tiling 1,1,0,0 on such a material)
+        // the wall / concrete / edge submeshes are merged into one and each piece's uv0 is moved by 256 x its index in u;
+        // the maps and tiling below are the three pieces' own (keep _MainTex tiling 1,1,0,0 on such a material)
         [Toggle(_FACADE_PIECES)] _FacadePieces("Facade Pieces (one material for wall / concrete / edge)", Float) = 0
         [NoScaleOffset] _Piece0Tex("Piece 0 Albedo (wall)", 2D) = "white" {}
         [NoScaleOffset] _Piece0Bump("Piece 0 Normal", 2D) = "bump" {}
@@ -149,7 +147,7 @@ Shader "OTT Labs/Wet Facade"
         [NoScaleOffset] _Piece2Emi("Piece 2 Emission", 2D) = "black" {}
         [HDR] _Piece2EmiColor("Piece 2 Emission Color", Color) = (0, 0, 0, 1)
         _Piece2ST("Piece 2 Tiling (xy) Offset (zw)", Vector) = (1, 1, 0, 0)
-        // OTT City Streets: a surface's textures from the atlas arrays (AtlasSlice.cginc, CitySurfaces.cs)
+        // a surface's textures from the atlas arrays (AtlasSlice.cginc)
         [Toggle(_ATLAS_SLICE)] _AtlasSliceOn("Atlas slices", Float) = 0
         [NoScaleOffset] _SliceAlb("Atlas albedo array", 2DArray) = "" {}
         [NoScaleOffset] _SliceMS("Atlas metal-gloss array", 2DArray) = "" {}
@@ -162,8 +160,8 @@ Shader "OTT Labs/Wet Facade"
     }
 
     CGINCLUDE
-        // the facade's large non-repeating fields (grime, band bottoms, roof puddle stains: facade_macro.py) over the tiles
-        #define CYRUS_FACADE_MACRO(diff, smooth, muv) { float4 _mac = tex2D(_MacroMap, muv); diff *= _mac.r * 2.0; smooth = saturate(smooth + (_mac.g - 0.5) * 2.0); }
+        // the facade's large non-repeating fields (grime, band bottoms, roof puddle stains) over the tiles
+        #define FACADE_MACRO_APPLY(diff, smooth, muv) { float4 _mac = tex2D(_MacroMap, muv); diff *= _mac.r * 2.0; smooth = saturate(smooth + (_mac.g - 0.5) * 2.0); }
         #define UNITY_SETUP_BRDF_INPUT MetallicSetup
         #define _NORMALMAP 1
         #define _METALLICGLOSSMAP 1
@@ -177,14 +175,14 @@ Shader "OTT Labs/Wet Facade"
     {
         Tags { "RenderType"="Opaque" "PerformanceChecks"="False" }
         LOD 300
-        Stencil { Ref [_HoleBit] ReadMask [_HoleBit] Comp [_HoleComp] }      // OTT City Streets
+        Stencil { Ref [_HoleBit] ReadMask [_HoleBit] Comp [_HoleComp] }
 
-        // The depth pre-pass (2026-11-18). The exterior's box holds the camera, so Unity's front-to-back sort put it
-        // before the interior shell: from the lounge it was shaded on 32.5 % of the screen and 14 - 18 % stayed visible.
+        // The depth pre-pass. When the exterior's bounds hold the camera, Unity's front-to-back sort puts it before the
+        // interior shell (measured from inside: shaded on 32.5 % of the screen, 14 - 18 % of it visible).
         // Unity draws a shader's first pass at the object's place in the sort and its later passes after every
-        // first pass of the queue - so the depth goes down early (the towers behind the exterior are still rejected) and
-        // the 4000 instructions run late, on what the interior has not covered: -0.56 ms at lounge_east on the GTX 1070 Ti.
-        // The queue alone does not do it: at 2001 the towers were shaded behind the exterior first (+0.23 ms on the roof).
+        // first pass of the queue - so the depth goes down early (what lies behind the exterior is still rejected) and
+        // the 4000 instructions run late, on what the interior has not covered (-0.56 ms measured on a GTX 1070 Ti).
+        // The queue alone does not do it: at 2001 what lies behind the exterior is shaded first (+0.23 ms measured).
         // ZPRIME-BEGIN
         Pass
         {
@@ -235,22 +233,23 @@ Shader "OTT Labs/Wet Facade"
             #include "UnityStandardCoreForward.cginc"
             #include "Assets/Bakery/shader/Bakery.cginc"
             #include "WetFacade.cginc"
-            #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"      // OTT City Streets
+            #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
+            half _LightVolumes;
 
-            #include "AtlasSlice.cginc"      // OTT City Streets
+            #include "AtlasSlice.cginc"
             half4 wetFragForwardBase(BakeryVertexOutputForwardBase i) : SV_Target
             {
             #if defined(_FACADE_PIECES)
                 float piece; float2 puv;
                 FragmentCommonData s = FacadePieceSetup(i.tex, i.eyeVec.xyz, i.tangentToWorldAndPackedData, IN_WORLDPOS(i), piece, puv);
             #elif defined(_ATLAS_SLICE)
-                FragmentCommonData s = AtlasSliceSetup(i.tex, i.eyeVec.xyz, i.tangentToWorldAndPackedData, IN_WORLDPOS(i));   // OTT City Streets
+                FragmentCommonData s = AtlasSliceSetup(i.tex, i.eyeVec.xyz, i.tangentToWorldAndPackedData, IN_WORLDPOS(i));
             #else
                 FRAGMENT_SETUP(s)
             #endif
                 UNITY_SETUP_INSTANCE_ID(i);
                 float3 gN = normalize(i.tangentToWorldAndPackedData[2].xyz);
-                CYRUS_FACADE_MACRO(s.diffColor, s.smoothness, i.tex.zw)
+                FACADE_MACRO_APPLY(s.diffColor, s.smoothness, i.tex.zw)
                 float2 bakedMoss = 0;
             #if defined(_WEAR_BAKED)
                 WearResult wr = WearBaked(s.posWorld, gN, i.tex.zw, WearPixelMetres(s.posWorld), bakedMoss);
@@ -259,7 +258,7 @@ Shader "OTT Labs/Wet Facade"
             #endif
                 s.diffColor *= wr.albedoMul;
                 s.smoothness = saturate(s.smoothness * wr.smoothMul + wr.smoothAdd);
-            #if defined(WETV_NOWET)                                     // (WETV_*: cost variants, PerfLayerProbeSetup "wetv")
+            #if defined(WETV_NOWET)                                     // (WETV_*: cost variants, to measure the layers one by one)
                 WetResult w = (WetResult)0;
             #else
                 WetResult w = ApplyWet(s, i.tex.zw, gN, wr.dull, bakedMoss);
@@ -277,8 +276,8 @@ Shader "OTT Labs/Wet Facade"
                 UnityGI gi = FragmentGI(s, occlusion, i.ambientOrLightmapUV, atten, mainLight);
 
             #if !defined(LIGHTMAP_ON)
-                // OTT City Streets: no lightmap (a prop's face on a wall's material): the light volumes' light
-                if (LightVolumesEnabled() > 0.5)
+                // no lightmap: the light volumes' light (_LightVolumes 0: the light probes')
+                if (_LightVolumes > 0.5 && LightVolumesEnabled() > 0.5)
                 {
                     float3 lvL0, lvL1r, lvL1g, lvL1b;
                     LightVolumeSH(s.posWorld, lvL0, lvL1r, lvL1g, lvL1b);
@@ -294,7 +293,7 @@ Shader "OTT Labs/Wet Facade"
               #endif
             #endif
                 // wear: dirt occludes the reflection. A wet wall at dusk is mostly mirrored city glow, so stains that only
-                // darkened the albedo barely showed (1-3 / 255); the dirty film mirrors less (FacadeWear.cginc)
+                // darken the albedo barely show (1-3 / 255); the dirty film mirrors less (FacadeWear.cginc)
                 gi.indirect.specular *= 1.0 - 0.65 * wr.dull;
 
                 half4 c = UNITY_BRDF_PBS(s.diffColor, s.specColor, s.oneMinusReflectivity, s.smoothness, s.normalWorld, -s.eyeVec, gi.light, gi.indirect);
@@ -341,19 +340,19 @@ Shader "OTT Labs/Wet Facade"
             #include "Assets/Bakery/shader/Bakery.cginc"
             #include "WetFacade.cginc"
 
-            #include "AtlasSlice.cginc"      // OTT City Streets
+            #include "AtlasSlice.cginc"
             half4 wetFragForwardAdd(BakeryVertexOutputForwardAdd i) : SV_Target
             {
             #if defined(_FACADE_PIECES)
                 float piece; float2 puv;
                 FragmentCommonData s = FacadePieceSetup(i.tex, i.eyeVec.xyz, i.tangentToWorldAndLightDir, IN_WORLDPOS_FWDADD(i), piece, puv);
             #elif defined(_ATLAS_SLICE)
-                FragmentCommonData s = AtlasSliceSetup(i.tex, i.eyeVec.xyz, i.tangentToWorldAndLightDir, IN_WORLDPOS_FWDADD(i));   // OTT City Streets
+                FragmentCommonData s = AtlasSliceSetup(i.tex, i.eyeVec.xyz, i.tangentToWorldAndLightDir, IN_WORLDPOS_FWDADD(i));
             #else
                 FRAGMENT_SETUP_FWDADD(s)
             #endif
                 float3 gN = normalize(i.tangentToWorldAndLightDir[2].xyz);
-                CYRUS_FACADE_MACRO(s.diffColor, s.smoothness, i.tex.zw)
+                FACADE_MACRO_APPLY(s.diffColor, s.smoothness, i.tex.zw)
                 float2 bakedMoss = 0;
             #if defined(_WEAR_BAKED)
                 WearResult wr = WearBaked(s.posWorld, gN, i.tex.zw, WearPixelMetres(s.posWorld), bakedMoss);
@@ -410,7 +409,7 @@ Shader "OTT Labs/Wet Facade"
             #include "UnityStandardMeta.cginc"
             #pragma shader_feature_local _ATLAS_SLICE
             #include "FacadeWear.cginc"
-            #include "AtlasSlice.cginc"      // OTT City Streets
+            #include "AtlasSlice.cginc"
 
             struct v2f_wear_meta
             {
@@ -441,7 +440,7 @@ Shader "OTT Labs/Wet Facade"
 
             float4 wearFragMeta(v2f_wear_meta i) : SV_Target
             {
-            #if defined(_ATLAS_SLICE)                                    // OTT City Streets: the albedo from the slices
+            #if defined(_ATLAS_SLICE)                                    // the albedo from the slices
                 FragmentCommonData data = (FragmentCommonData)0;
                 {
                     half4 sliceAlb = AtlasSliceAlbedo(i.uv.xy), sliceMg = AtlasSliceMetalGloss(i.uv.xy);
@@ -453,7 +452,7 @@ Shader "OTT Labs/Wet Facade"
             #else
                 FragmentCommonData data = UNITY_SETUP_BRDF_INPUT(i.uv);
             #endif
-                CYRUS_FACADE_MACRO(data.diffColor, data.smoothness, i.uv.zw)
+                FACADE_MACRO_APPLY(data.diffColor, data.smoothness, i.uv.zw)
                 WearResult wr = Wear(i.wp, normalize(i.wn), i.uv.zw, 0.05);   // a lightmap texel: fine lines average out
                 data.diffColor *= wr.albedoMul * _AlbedoGain;
                 data.smoothness = saturate(data.smoothness * wr.smoothMul + wr.smoothAdd);

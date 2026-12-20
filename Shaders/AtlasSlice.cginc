@@ -1,9 +1,9 @@
-// A surface material's textures from the atlas arrays (keyword _ATLAS_SLICE; CitySurfaces.cs sets the arrays and the
-// slices). The grey box's surfaces use the same pieces as the props' atlas: their materials read those slices, so a
-// piece ships once. _AtlasSlice: x the albedo slice, y the metal-gloss slice, z the normal slice (y or z below 0: none,
+// A surface material's textures from the atlas arrays (keyword _ATLAS_SLICE; the atlas tool sets the arrays and the
+// slices). Surfaces that use the same pieces as the props' atlas read those slices from its arrays, so a piece ships
+// once. _AtlasSlice: x the albedo slice, y the metal-gloss slice, z the normal slice (y or z below 0: none,
 // read as white metal-gloss and a flat normal). The three arrays are read through the albedo array's sampler. The
 // normal slices are stored as Unity's DXT5 normal maps (x in alpha, y in green), which UnpackScaleNormal reads.
-// Included by StandardLV.cginc and OTT Labs/Wet Facade (port_wet.py SHADER_EDITS).
+// Included by StandardLV.cginc and OTT Labs/Wet Facade.
 
 #ifndef OTT_ATLAS_SLICE_INCLUDED
 #define OTT_ATLAS_SLICE_INCLUDED

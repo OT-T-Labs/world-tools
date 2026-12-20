@@ -22,7 +22,7 @@
 
 // Per-plant light probes and the wind for the greenery shaders (OTT Labs/Foliage, OTT Labs/Plant Solid).
 //
-// All plants render through ONE renderer (Greenery Combined, built by GreeneryBuilder), and Unity gives a renderer a
+// All plants render through ONE renderer (the combined greenery mesh), and Unity gives a renderer a
 // single light probe, which would light a tree in the warm bar like a vine on the dark facade. The builder samples the
 // scene's probes at an anchor per plant (per 1.5 m cell along the long vine and ivy runs) into _ProbeAtlas: 8 x N
 // RGBAFloat, row = anchor, texels 0-6 = unity_SHAr, SHAg, SHAb, SHBr, SHBg, SHBb, SHC, texel 7 = the anchor position.
@@ -32,15 +32,15 @@
 // passes their cubemaps and boxes: _IndoorReflection / _OutdoorReflection, box-projected while the pixel is inside
 // that probe's box. The renderer's own probe usage is Off.
 // Both cubemaps go through DecodeHDR with their _HDR values, like unity_SpecCube0: BC6H on PC (1, 1, 0, 0, a no-op),
-// RGBM-encoded ASTC on Android (HDR cubemap encoding Normal, see the Quest copy's Docs/Quest/plan.md), which read raw
-// is ~16x too bright (2026-10-15: pale, silvery leaves and glassy pots on Quest).
+// RGBM-encoded ASTC on Android (HDR cubemap encoding Normal), which read raw is ~16x too bright (pale, silvery leaves
+// and glassy pots on Quest).
 
 #ifndef OTT_PLANT_PROBES_INCLUDED
 #define OTT_PLANT_PROBES_INCLUDED
 
 #include "UnityPBSLighting.cginc"
 #include "MonoSH.cginc"
-#include "WeatherState.cginc"     // the world's wind for the outdoor sway (2026-10-01)
+#include "WeatherState.cginc"     // the world's wind for the outdoor sway
 // VRC Light Volumes (red.sim.lightvolumes): per-pixel probe light when the world has volumes
 #include "Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc"
 
@@ -60,8 +60,8 @@ float PlantOutdoor(float3 wp)
     return 1.0 - a.x * a.y * a.z;
 }
 
-// exterior sky compensation (SkyCompensation.cs): outdoor albedo x _AlbedoGain, except inside _GainSkipMin/Max - the
-// vault, which is indoors but above the interior box (its vines dim with the rest of the vault interior)
+// exterior sky compensation: outdoor albedo x _AlbedoGain, except inside _GainSkipMin/Max - a space that is indoors
+// but above the interior box (a vault: its vines dim with the rest of its interior)
 half _AlbedoGain;
 float4 _GainSkipMin, _GainSkipMax;
 
@@ -71,8 +71,8 @@ half PlantAlbedoGain(float3 wp, float outdoor)
     return lerp(1.0, _AlbedoGain, outdoor * (1.0 - a.x * a.y * a.z));
 }
 
-// wind sway outside the interior box: uv1.x = amplitude weight in metres, uv1.y = phase (Docs/Plants generator).
-// The weather's wind (WeatherState.cginc, 2026-10-01: RAIN STORM brings high winds) scales the sway: 0.75 x in a calm,
+// wind sway outside the interior box: uv1.x = amplitude weight in metres, uv1.y = phase (from the plant generator).
+// The weather's wind (WeatherState.cginc: a rain storm brings high winds) scales the sway: 0.75 x in a calm,
 // 1 x gusty (the default), 1.6 x in a gale; the sway runs on half real time, half the wind clock, so it quickens in a
 // gale without jumping
 void PlantWind(inout float4 vertex, float2 sway)
@@ -172,7 +172,7 @@ inline void LightingPlant_GI(SurfaceOutputPlant s, UnityGIInput data, inout Unit
 {
     SurfaceOutputStandard so = PlantToStandard(s);
     LightingStandard_GI(so, data, gi);
-    CyrusApplyMonoSH(data, s.Normal, s.Occlusion, gi);   // if a plant is ever lightmapped: Bakery MonoSH decode
+    MonoSHApply(data, s.Normal, s.Occlusion, gi);   // if a plant is ever lightmapped: Bakery MonoSH decode
     if (s.Atlas > 0.5 || s.Volume > 0.5) gi.indirect.diffuse = s.ProbeLight * s.Occlusion;
     if (s.Atlas > 0.5)
     {

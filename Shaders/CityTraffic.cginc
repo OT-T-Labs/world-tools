@@ -20,11 +20,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The flying traffic's lanes, evaluated per vertex (City Traffic / City Traffic Glow). Since 2026-10-11 the motion lives in
-// the OTT Vertex Drive package (VertexDrive.cginc: carFrame, stopDelay, density ranks, the lane types 0 line, 1 loop,
+// The flying traffic's lanes, evaluated per vertex (City Traffic / City Traffic Glow). The motion lives in the OTT
+// Vertex Drive package (VertexDrive.cginc: carFrame, stopDelay, density ranks, the lane types 0 line, 1 loop,
 // 2 street, 3 hover, 4 dock and the signal stops) and this file forwards to it, so the city's shaders, the planner's
-// preview (VDMotion) and the package's own shaders share one implementation. The city's networks are
-// Assets/Cyrus/City/Vertex Drive (CityVertexDrive.cs).
+// preview (VDMotion) and the package's own shaders share one implementation. The networks themselves are the world's
+// Vertex Drive assets.
 
 #ifndef CITY_TRAFFIC_INCLUDED
 #define CITY_TRAFFIC_INCLUDED

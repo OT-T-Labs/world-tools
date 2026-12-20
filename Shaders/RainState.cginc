@@ -21,16 +21,15 @@
 // SOFTWARE.
 
 // The world's rain amount for the surfaces that show rain (Rain Glass, the splash rings and crowns, the wet entrance
-// decal, Wet Facade, Wet Metal). TerminalController (TerminalApplication.sbn _u_RainGlobals) sets, when RAIN changes:
+// decal, Wet Facade, Wet Metal). The weather driver (WorldWeather) sets, when the rain level changes:
 //   _UdonRainOff   the target off-ness: 0 heavy (also when nobody set it), 0.5 light, 1 off
 //   _UdonRainFrom  each speed class's off-ness at that moment (x, y, z)
 //   _UdonRainAt    the moment (_Time.y = Time.timeSinceLevelLoad in Udon)
-// Each class then runs to the target on its own clock, so the glass does not pop dry or wet at the click (2026-10-01,
-// user: "make the rain density setting on the window scale with the rain setting in the world"):
+// Each class then runs to the target on its own clock, so the glass does not pop dry or wet at the click:
 //   x impacts (rings, crowns, the glass's hits, the mist)  wetting 2 s, drying 4 s
 //   y running water (runners, the walls' flow)              wetting 8 s, drying 25 s
 //   z what stays (beads on the glass, the walls' wetness)   wetting 20 s, drying 90 s
-// The same seconds are in the template; change both. The first apply after loading snaps (no fade at join).
+// The weather driver holds the same seconds; change both. The first apply after loading snaps (no fade at join).
 
 #ifndef RAIN_STATE_INCLUDED
 #define RAIN_STATE_INCLUDED

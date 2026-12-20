@@ -1,12 +1,8 @@
-// OTT City Streets - "OTT Labs/Standard LV" with a cut-out, for what stands in the light volumes with holes in its
-// texture: chain-link fence, a stove's grate, a crate's sides, a lamp's guard.
-// User, 2026-12-03: "be sure to check that we baked vrc light volumes and all used shaders in the world have support
-// for it".
-// Cyrus Appartment has the opaque shader and a transparent one (Standard LV Transparent) and leaves its few cut-out
-// materials on Unity's Standard, which reads no light volume. Here the fences alone are some 500 renderers. This file
-// holds the pragmas only: the surface code and the lighting are the Appartment's (../City/StandardLV.cginc, copied by
-// Docs/Scene/port_wet.py), so a cut-out prop and an opaque one beside it take the same light. Same properties as
-// Standard, so a material keeps its values. The albedo's alpha is the cut-out, so it cannot also be the smoothness.
+// "OTT Labs/Standard LV" with a cut-out, for what stands in the light volumes with holes in its texture: chain-link
+// fence, a stove's grate, a crate's sides, a lamp's guard (Unity's Standard reads no light volume). This file holds
+// the pragmas and the decal pull only: the surface code and the lighting are StandardLV.cginc's, so a cut-out prop
+// and an opaque one beside it take the same light. Same properties as Standard, so a material keeps its values. The
+// albedo's alpha is the cut-out, so it cannot also be the smoothness.
 Shader "OTT Labs/Standard LV Cutout"
 {
     Properties
@@ -28,8 +24,7 @@ Shader "OTT Labs/Standard LV Cutout"
         [Toggle] _LightVolumes ("Use VRC Light Volumes", Float) = 1
         _LightVolumesBias ("Light Volumes bias (m along the normal)", Float) = 0
         _DecalPull ("Decal pull (a layer's metres nearer the eye, a metre of distance squared; 0 = off)", Float) = 0
-        // round 64 (the user of the street lamps' heads: "they need backface culling off"): a model of open sheets
-        // (a lamp's shade and guard) is drawn from both sides. 2 = back faces culled, 0 = none (PropLibrary sets it)
+        // a model of open sheets (a lamp's shade and guard) is drawn from both sides: 2 = back faces culled, 0 = none
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -47,12 +42,11 @@ Shader "OTT Labs/Standard LV Cutout"
         #pragma shader_feature _EMISSION
         #include "StandardLV.cginc"
 
-        // A picture that lies on a surface (a poster on a wall: Docs/Blender/props/meshkit.py, Part.lies) is drawn
-        // nearer to the eye than it lies, along the ray of sight: where it stands on the screen does not change,
-        // only its depth. By its layer (the second uv's y: 1 on the surface, 2 pasted over a 1 ...) times
-        // _DecalPull times the distance squared, which is how a depth buffer's step grows: so a sheet a third of
-        // a millimetre off its wall flickers against the wall and its neighbours at no distance. Round 47, the user:
-        // "near the surface or on it without any clipping or z fighting". 0 (every other material): nothing moves.
+        // A picture that lies on a surface (a poster on a wall) is drawn nearer to the eye than it lies, along the
+        // ray of sight: where it stands on the screen does not change, only its depth. By its layer (the second uv's
+        // y: 1 on the surface, 2 pasted over a 1 ...) times _DecalPull times the distance squared, which is how a
+        // depth buffer's step grows: so a sheet a third of a millimetre off its wall flickers against the wall and its
+        // neighbours at no distance, and nothing of it is clipped. 0 (every other material): nothing moves.
         float _DecalPull;
 
         void CutoutVert(inout appdata_full v)

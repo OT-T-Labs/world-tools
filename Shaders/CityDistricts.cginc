@@ -20,20 +20,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// District dressing for the City Tower shader (2026-09-29, user: "more variety to the window lights, more neon on the
-// walls - red light districts, industrial areas and such - have a look at Blade Runner's city style").
-// Docs/City/blender_city.py writes every tower's district into the vertex colour: r = id / 8 (0 generic, 1 downtown,
+// District dressing for the City Tower shader: variety in the window lights and neon on the walls (red-light
+// districts, industrial areas and such, in the style of a dense neon megacity).
+// The city generator writes every tower's district into the vertex colour: r = id / 8 (0 generic, 1 downtown,
 // 2 red-light, 3 market, 4 industrial, 5 residential), g = the building's neon level, b = retrofit clutter (AC units,
 // conduits). Everything here is a pure function of that, the wall coordinates and hashes:
 //   dNeon           the district's four neon colours
 //   roomKind        what a lit window shows, drawn from the district's mix: office, warm home with a lamp, TV glow,
-//                   neon room, grow lights, sodium plant floor, fluorescent workshop, shoji screen, red lamp, the old
-//                   cool mix, stairwell; roomLight = its light through the window, kindTint = the colour it spills
-//   vsign / hsign   vertical / horizontal signs from NeonGlyphs.png (Docs/City/gen_city_glyphs.py): signed distance
-//                   fields, drawn as neon tubes on a dark panel or as lightboxes, averaged when the letters get small
+//                   neon room, grow lights, sodium plant floor, fluorescent workshop, shoji screen, red lamp, the
+//                   generic cool mix, stairwell; roomLight = its light through the window, kindTint = the colour it spills
+//   vsign / hsign   vertical / horizontal signs from NeonGlyphs.png: signed distance fields, drawn as neon tubes on a
+//                   dark panel or as lightboxes, averaged when the letters get small
 //   shopKind        the podium's shop fronts (lobby, noodle bar, bar, convenience store, pharmacy, arcade, shutter,
 //                   loading dock, love hotel, workshop) and the text / icon sets their fascias pick from
-// Needs hash21 / vnoise and _NeonA.._NeonD from City Tower.shader (include after them).
+// Needs hash21 / vnoise and _NeonA.._NeonD from City Tower Atlas.shader (include after them).
 
 #ifndef CITY_DISTRICTS_INCLUDED
 #define CITY_DISTRICTS_INCLUDED
@@ -57,8 +57,8 @@ float3 dNeon(float did, float k)
 float3 dNeonMean(float did) { return (dNeon(did, 0.0) + dNeon(did, 1.0) + dNeon(did, 2.0) + dNeon(did, 3.0)) * 0.25; }
 
 // ---------------------------------------------------------------- room kinds
-// 0 office  1 warm home  2 TV  3 neon room  4 grow lights  5 sodium  6 fluorescent  7 shoji  8 red lamp  9 the old cool
-// mix  10 stairwell (per wall column, not drawn from the mix). Cumulative probabilities per district.
+// 0 office  1 warm home  2 TV  3 neon room  4 grow lights  5 sodium  6 fluorescent  7 shoji  8 red lamp  9 the generic
+// cool mix  10 stairwell (per wall column, not drawn from the mix). Cumulative probabilities per district.
 // rows 0-5: generic and the districts' entertainment mix (bars, clubs, hotels, karaoke - the neon), 6 offices, 7 homes, 8 industry
 static const float4 KCUM0[9] = { float4(0.25, 0.42, 0.52, 0.54), float4(0.10, 0.35, 0.45, 0.70), float4(0.03, 0.21, 0.30, 0.52),
                                  float4(0.05, 0.36, 0.49, 0.60), float4(0.05, 0.30, 0.40, 0.60), float4(0.03, 0.35, 0.50, 0.70),
@@ -68,7 +68,7 @@ static const float4 KCUM1[9] = { float4(0.55, 0.55, 0.60, 0.60), float4(0.72, 0.
                                  float4(0.75, 0.75, 0.82, 0.82), float4(0.80, 0.80, 0.82, 0.86), float4(0.17, 0.60, 0.95, 0.95) };
 static const float KCUM2[9] = { 0.60, 0.80, 0.94, 0.95, 0.92, 0.92, 0.82, 0.86, 0.95 };
 
-// the building's programme from its district: 0 the old mix (generic towers), 1 offices, 2 homes, 3 entertainment, 4 industry
+// the building's programme from its district: 0 the generic mix (generic towers), 1 offices, 2 homes, 3 entertainment, 4 industry
 float buildingProgram(float did, float h)
 {
     float4 c = did < 1.5 ? float4(0.70, 0.88, 1.0, 1.0) : (did < 2.5 ? float4(0.15, 0.45, 1.0, 1.0) : (did < 3.5 ? float4(0.15, 0.60, 1.0, 1.0) :
@@ -208,7 +208,7 @@ float3 roomLight(float kind, float2 rp, float2 w01, float ha, float hb, float hc
         float folds = lerp(0.85, 0.72 + 0.28 * (0.5 + 0.5 * sin(w01.x * 38.0 + ha * 9.0)), det);
         c = lerp(float3(1.0, 0.1, 0.12), float3(1.0, 0.25, 0.45), hb) * (0.35 + 0.95 * lamp) * folds;
     }
-    else if (kind < 9.5)       // the city's old cool / white / warm mix under a ceiling strip
+    else if (kind < 9.5)       // the generic cool / white / warm mix under a ceiling strip
     {
         c = cool * (lerp(0.35, 1.0, smoothstep(0.0, 0.9, rp.y)) + lerp(0.054, 0.6 * smoothstep(0.86, 0.9, rp.y) * step(rp.y, 0.97), stripOK));
     }

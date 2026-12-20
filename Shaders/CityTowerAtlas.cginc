@@ -20,10 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tower atlas (2026-11-12, user: "we need to rebuild that into a shader that uses predefined texture ... proper
-// atlassing"): what City Tower Atlas.shader looks up instead of computing it for every pixel. Three textures, baked by
-// Assets/Cyrus/Editor/CityTowerAtlas.cs in exactly this layout (change both together):
-//   _RoomAtlas   Texture2DArray, one slice per lit room: the room as a box in one-point perspective (2026-11-19) - its
+// The tower atlas: what City Tower Atlas.shader looks up instead of computing it for every pixel. Three textures, baked
+// by the tower atlas baker in exactly this layout (change both together):
+//   _RoomAtlas   Texture2DArray, one slice per lit room: the room as a box in one-point perspective - its
 //                back wall the middle ROOM_BOX_FAR of the tile, the room ROOM_BOX_K panes wide / high with the pane in
 //                the middle of its front, ROOM_BOX_D metres deep; the shader traces the box from the eye. A shoji slice
 //                is the flat pane (0..1). Linear light / ROOM_GAIN, sRGB, mips; the 4 x 4 mip read at its middle is the
@@ -31,43 +30,43 @@
 //   _WallAtlas   Texture2DArray, one bay x one floor of a facade (repeats): rgb the wall - base colour, window frame and
 //                mullion, sill, spandrel bands, panel seams, louvres - and a = the glass. Per facade type and (with the
 //                window | solid wall: corners, the walls behind signs and LED bands) one tile from the bake shader, or
-//                the generated ones of Docs/City/tools/tower_wall_gen.py: variant 0 plain, the others with what people
-//                fixed to the wall; then the four trims. The table below is written by CityTowerAtlas.BakeWalls
-//   _CellNoise   256 x 256 random numbers, point sampled at the cell index: the cell hashes of the old shader
+//                the generated ones of the wall generator: variant 0 plain, the others with what people fixed to the
+//                wall; then the four trims. The table below is written by the baker's wall bake
+//   _CellNoise   256 x 256 random numbers, point sampled at the cell index: the cell hashes as a lookup
 //   _TowerDetail 9.6 m of leaves, smooth noise, ragged edges and leaf gaps (vines, roofs, foliage)
-//   _ShopFronts / _ShopSigns / _ShopRooms   the shop catalogue (Docs/City/tools/tower_shop_catalogue.py), see below
+//   _ShopFronts / _ShopSigns / _ShopRooms   the shop catalogue, see below
 
 #ifndef CITY_TOWER_ATLAS_INCLUDED
 #define CITY_TOWER_ATLAS_INCLUDED
 
 #define ROOM_GAIN 3.0
 #define ROOM_MEAN_MIP 6.0      // 256 x 256 tiles: the 4 x 4 mip, read at its middle
-#define ROOM_BOX_K float2(2.0, 1.4)       // CityTowerAtlas.cs BoxKx, BoxKy
-#define ROOM_BOX_FAR 0.7                  // CityTowerAtlas.cs BoxFar
+#define ROOM_BOX_K float2(2.0, 1.4)       // the baker's BoxKx, BoxKy
+#define ROOM_BOX_FAR 0.7                  // the baker's BoxFar
 #define ROOM_BOX_DE 2.33333               // ROOM_BOX_FAR / (1 - ROOM_BOX_FAR)
 #define ROOM_BOX_GRAD float2(0.35, 0.5)   // ROOM_BOX_FAR / ROOM_BOX_K: tile uv per pane, seen head-on
 #define ROOM_BOX_D 3.0                    // metres
-// open-plan floors (2026-11-19): a lit office floor behind a glass wall, a ribbon window or on a whole lit floor is ONE
+// open-plan floors: a lit office floor behind a glass wall, a ribbon window or on a whole lit floor is ONE
 // floor - no walls between its panes. Its tile (ROOM_OPEN0 + 0..3, one per floor of a building) is the long back wall
 // across the tile's whole width with the floor below and the ceiling above; it lies along the wall by metres,
 // ROOM_OPEN_ASPECT room heights long, mirrored every other time
-#define ROOM_OPEN0 163.0                  // CityTowerAtlas.cs: after the rooms and the dressed rooms
+#define ROOM_OPEN0 163.0                  // the baker's layout: after the rooms and the dressed rooms
 #define ROOM_OPEN_D 6.0                   // metres deep
 #define ROOM_OPEN_ASPECT 2.0
 
 // first slice of each room kind (CityDistricts.cginc: 0 office, 1 warm home, 2 TV, 3 neon room, 4 grow lights, 5 sodium,
-// 6 workshop, 7 shoji, 8 red lamp, 9 the old cool mix, 10 stairwell) and how its variants are laid out:
+// 6 workshop, 7 shoji, 8 red lamp, 9 the generic cool mix, 10 stairwell) and how its variants are laid out:
 //   office 4 (monitors) | home 4 lamp x 2 lamp height | TV 4 pictures x 3 places | neon 6 districts x 4 colours x 3 tubes
 //   (none, left, right) | grow 4 | sodium 3 | workshop 4 | shoji 4 lamps x 2 (plain, a silhouette) | red lamp 3 x 2 |
-//   old mix 3 (warm, cool, white) | stairwell 3
-// then the dressed rooms (2026-11-18): every office and every home slice three more times with something standing at
-// the window (a silhouette of Docs/City/window_props.png composited in by CityTowerAtlas.Bake): offices from ROOM_DRESS0,
-// homes 12 later; ROOM_DRESSED of the lit offices and homes show one
+//   generic mix 3 (warm, cool, white) | stairwell 3
+// then the dressed rooms: every office and every home slice three more times with something standing at the window
+// (a silhouette from a sheet of window props, composited in by the baker): offices from ROOM_DRESS0, homes 12 later;
+// ROOM_DRESSED of the lit offices and homes show one
 #define ROOM_SLICES 167
 #define ROOM_DRESS0 127.0
 #define ROOM_DRESSED 0.62
 
-// r1, r2: the cell's two variant numbers; wsel / warmBias pick the old mix's colour; the TV's picture changes with its cuts
+// r1, r2: the cell's two variant numbers; wsel / warmBias pick the generic mix's colour; the TV's picture changes with its cuts
 float roomSlice(float kind, float did, float r1, float r2, float wsel, float warmBias, float t)
 {
     float s;
@@ -88,8 +87,8 @@ float roomSlice(float kind, float did, float r1, float r2, float wsel, float war
     else if (kind < 4.5) s = 96.0 + floor(r1 * 4.0);
     else if (kind < 5.5) s = 100.0 + floor(r1 * 3.0);
     else if (kind < 6.5) s = 103.0 + floor(r2 * 4.0);
-    else if (kind < 7.5) s = 107.0 + floor(r1 * 4.0) * 2.0;        // the plain screen: its second slice has someone's shadow on the
-                                                                   // paper (user 2026-11-17: "remove the people from the windows")
+    else if (kind < 7.5) s = 107.0 + floor(r1 * 4.0) * 2.0;        // the plain screen: its second slice, someone's shadow on the
+                                                                   // paper, stays unused (no people in the windows)
     else if (kind < 8.5) s = 115.0 + floor(r1 * 3.0) * 2.0 + floor(r2 * 2.0);
     else if (kind < 9.5) s = 121.0 + (wsel < warmBias * 0.8 ? 0.0 : (wsel < 0.9 ? 1.0 : 2.0));
     else s = 124.0 + floor(r1 * 3.0);
@@ -105,9 +104,9 @@ static const float WALL_REL[16] = { 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0,
 #define WALL_TRIMS 44.0
 #define WALL_SLICES 65
 #define WALL_STORE 4.0
-// the windows' dressing (2026-11-18, Docs/City/tools/tower_window_dress.py): per facade type its first dressed tile (a
-// copy of the plain windowed tile with blinds or curtains in the glass) and how many; DRESS_SHARE of the plain cells
-// of a type that has them show one. Written by CityTowerAtlas.BakeWalls
+// the windows' dressing: per facade type its first dressed tile (a copy of the plain windowed tile with blinds or
+// curtains in the glass) and how many; DRESS_SHARE of the plain cells of a type that has them show one. Written by the
+// baker's wall bake
 static const float DRESS_FIRST[8] = { 48, 55, 55, 58, 65, 48, 65, 65 };
 static const float DRESS_COUNT[8] = { 7, 0, 3, 7, 0, 7, 0, 0 };
 #define DRESS_SHARE 0.7
@@ -138,7 +137,7 @@ float wallSlice(float ftype, float fparam, float windowed, float rnd, float clut
     return slice;
 }
 
-// the module of a glass curtain wall cell (facade type 1, tower_wall_gen.py curtain_tile): one per floor of a building -
+// the module of a glass curtain wall cell (facade type 1, the wall generator's curtain tile): one per floor of a building -
 // the building's own (the plain variant 0 for two towers in five, else one of 2 .. n - 1), and on one floor in eight
 // the louvred spandrel (variant 1). rBuilding, rFloor = the building's and the floor's random numbers
 float wallSliceFloor(float ftype, float windowed, float rBuilding, float rFloor, out float rel)
@@ -151,7 +150,7 @@ float wallSliceFloor(float ftype, float windowed, float rBuilding, float rFloor,
     return WALL_FIRST[k] + min(var, n - 1.0);
 }
 
-// ---------------------------------------------------------------- the shops (2026-11-17, tower_shop_catalogue.py)
+// ---------------------------------------------------------------- the shops (the shop catalogue)
 // Every open shop is one designed triple: its sign (a real word), its own front, a room of its trade.
 // _ShopFronts: Texture2DArray, one slice per open shop - the front without its glass (door, frame, base and what says
 // the trade: a hover engine by the door, a tooth, an awning), from the pavement to the top of the windows: rgb the front's light /
@@ -163,18 +162,18 @@ float wallSliceFloor(float ftype, float windowed, float rBuilding, float rFloor,
 // one-point perspective; the shader maps it onto a box behind the glass, so the walls, the floor and the ceiling move
 // with the view.
 // Which shop a unit is comes from the deal (City Tower Atlas.shader "the deal"): the district's list below, walked along
-// the wall. The tables between the two marks are written by `tower_shop_catalogue.py deal`.
+// the wall. The tables between the two marks are written by the shop catalogue's deal step.
 #define SHOP_FRONT_W 768.0
 #define SHOP_FRONT_H 384.0
-#define SHOP_FRONT_TOP 3.44     // a front picture: kerb to the top of its fascia, the board and the sign in it (2026-11-18)
+#define SHOP_FRONT_TOP 3.44     // a front picture: kerb to the top of its fascia, the board and the sign in it
 #define SHOP_FRONT_GAIN 2.5
 #define SHOP_FRONT_LIT 0.3       // of the picture: what the front's light is at most where nothing glows (its albedo follows from it)
 #define SHOP_SIGN_W 512.0
-#define SHOP_SIGN_GAIN 1.8       // a tube's core; a lightbox is stored x 0.27 (tower_sign_gen.py)
+#define SHOP_SIGN_GAIN 1.8       // a tube's core; a lightbox is stored x 0.27 (by the sign generator)
 #define SHOP_ROOM_W 512.0
 #define SHOP_ROOM_GAIN 1.5
 
-// ---- SHOP TABLES (written by Docs/City/tools/tower_shop_catalogue.py deal - not by hand)
+// ---- SHOP TABLES (written by the shop catalogue's deal step - not by hand)
 // A front slice = an open shop (kind slot x SHOP_PER_KIND + its word; the sign array has the same order), then the
 // closed units: shutters from SHOP_OPEN, dock doors from SHOP_DOCK0.
 #define SHOP_OPEN 24.0
@@ -200,12 +199,12 @@ static const float SHOP_DEAL_AT[6] = { 0, 28, 54, 75, 100, 142 };
 static const float SHOP_DEAL[168] = { 15, 29, 4, 19, 22, 7, 14, 2, 21, 27, 5, 0, 28, 17, 11, 26, 20, 6, 24, 13, 1, 3, 31, 9, 23, 12, 25, 18, 1, 5, 21, 25, 11, 18, 30, 8, 22, 10, 4, 2, 14, 20, 24, 15, 0, 7, 3, 12, 19, 17, 6, 13, 28, 9, 3, 15, 12, 8, 23, 16, 26, 6, 20, 4, 32, 14, 1, 18, 27, 11, 7, 30, 17, 22, 33, 32, 15, 22, 29, 20, 3, 1, 16, 24, 11, 18, 2, 7, 31, 9, 5, 14, 6, 27, 23, 4, 17, 26, 21, 13, 28, 25, 24, 23, 35, 36, 17, 37, 34, 30, 10, 33, 27, 35, 36, 13, 37, 34, 22, 31, 36, 14, 35, 32, 4, 37, 34, 21, 29, 36, 3, 35, 34, 11, 37, 26, 1, 35, 36, 18, 37, 34, 20, 23, 24, 15, 18, 27, 9, 3, 31, 14, 32, 1, 29, 12, 18, 26, 6, 4, 28, 17, 30, 19, 11, 33, 5, 25 };
 // ---- END SHOP TABLES
 
-// The shop unit under ub along a shop floor (City Tower Atlas.shader "the shop units", 2026-11-18): the deal's entries one
+// The shop unit under ub along a shop floor (City Tower Atlas.shader "the shop units"): the deal's entries one
 // after another from the wall's start (the building's bEz + its wall's + its level's: sfl the floor number), each as
 // many bays as its front is wide at its real size (SHOP_FRONT_FIT x 2.72 m), the last what is left. ub = metres from
 // the first bay, baysW = the bays' width. Called twice by the shader on purpose (the corner rule before the window grid,
-// the shop itself after it), so its results are not held across the window code: held there they cost the GTX 1070 Ti
-// 0.6 - 0.9 ms (two more registers, Docs/City/README.md)
+// the shop itself after it), so its results are not held across the window code: held there they cost a GTX 1070 Ti
+// 0.6 - 0.9 ms (two more registers)
 void shopUnit(float ub, float baysW, float pitch, float did, float faceId, float sfl, float bEz,
               out float uId, out float uS, out float unitW, out float shop)
 {
